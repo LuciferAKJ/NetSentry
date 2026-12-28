@@ -72,9 +72,9 @@ Offline PCAP replay (`main.py --replay`) feeds extracted header metadata through
    ```
 2. **Install Npcap (only required for live capture):**
    Install [Npcap](https://npcap.com/) with WinPcap API-compatible mode enabled. Offline replay and the automated test suite do not require Npcap or Administrator privileges.
-3. **Install frontend dependencies and verify build/tests:**
+3. **Install locked frontend dependencies (using `frontend/package-lock.json` for reproducible versions) and verify build/tests:**
    ```powershell
-   npm --prefix frontend install
+   npm --prefix frontend ci
    npm --prefix frontend test
    npm --prefix frontend run build
    ```
@@ -169,6 +169,9 @@ See [docs/API.md](docs/API.md) for full query filters, payloads, and example res
 
 ```text
 NetSentry/
+├── .github/workflows/ci.yml       # GitHub Actions CI (Windows backend + Ubuntu frontend)
+├── LICENSE                        # GNU General Public License v2.0 only (GPL-2.0-only)
+├── THIRD_PARTY_NOTICES.md         # Third-party dependency & Unslop CC BY 4.0 notices
 ├── main.py                        # CLI entry point (--serve, --port, --replay)
 ├── requirements.txt               # Pinned Python dependencies
 ├── docs/                          # Architecture, API, ML evaluation, testing guides
@@ -202,10 +205,12 @@ NetSentry/
 ```powershell
 .\.venv\Scripts\python.exe main.py --doctor
 .\.venv\Scripts\python.exe -m unittest discover -s tests -q
-.\.venv\Scripts\python.exe -m compileall -q netsentry tests
+.\.venv\Scripts\python.exe -m compileall -q netsentry tests main.py
 npm --prefix frontend test
 npm --prefix frontend run build
 ```
+
+> **Note:** Because this public source repository intentionally omits `models/netsentry_ml_v1.joblib`, the optional trained-bundle loading test (`test_trained_official_bundle_loads_if_present`) is expected to skip when the bundle is absent; this skip does not indicate a failed test suite.
 
 ---
 

@@ -1,6 +1,8 @@
 # NetSentry — Public GitHub Release Manifest
 
-> **Status:** **CANDIDATE LICENSED (`GPL-2.0-only`) — NOT YET PUBLISHED.** Root `LICENSE` (`GPL-2.0-only`) and `THIRD_PARTY_NOTICES.md` have been applied to this sanitized candidate. No `git init`, `git add`, `git commit`, `git remote`, or `git push` has been performed.
+> **Historical Candidate Status (Pre-Publication Snapshot):** **CANDIDATE LICENSED (`GPL-2.0-only`) — NOT YET PUBLISHED.** Root `LICENSE` (`GPL-2.0-only`) and `THIRD_PARTY_NOTICES.md` have been applied to this sanitized candidate. No `git init`, `git add`, `git commit`, `git remote`, or `git push` has been performed.
+>
+> **Current Public Repository Status:** Published to `https://github.com/LuciferAKJ/NetSentry` on branch `main` at commit `fbf1a9e03c5daafacd1bcaa7a7322dd6bfaf4e80` (with GitHub Actions CI configured and passing on that commit). The original development repository remains separate.
 
 ---
 
