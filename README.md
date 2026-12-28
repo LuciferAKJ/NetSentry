@@ -44,15 +44,21 @@ Offline PCAP replay (`main.py --replay`) feeds extracted header metadata through
 ## Technology Stack
 
 - **Backend (pinned in `requirements.txt`):** Python 3.13, Scapy `2.8.0`, Flask `3.1.3`, Pandas `3.1.2`, NumPy `2.5.5`, Scikit-learn `1.9.1`, Matplotlib `3.11.2`, Joblib `1.6.0`, SQLite (`sqlite3` WAL).
-- **Frontend (`frontend/package.json` declared ranges → `frontend/package-lock.json` resolved):**
-  - `react` & `react-dom`: `^19.1.0` → **`19.3.1`**
-  - `vite`: `^6.3.5` → **`6.4.6`** (`@vitejs/plugin-react`: `^4.5.0` → **`4.7.0`**)
-  - `tailwindcss` & `@tailwindcss/vite`: `^4.1.7` → **`4.3.5`**
-  - `react-router-dom`: `^7.6.0` → **`7.18.7`**
-  - `recharts`: `^2.15.3` → **`2.15.4`**
-  - `lucide-react`: `^0.511.0` → **`0.511.0`**
-  - `react-markdown`: `^10.1.0` → **`10.1.0`**
-  - `remark-gfm`: `^4.0.1` → **`4.0.1`**
+- **Frontend (`frontend/package.json` vs. `frontend/package-lock.json`):**
+
+| Package | Kind | Declared (`package.json`) | Resolved (`package-lock.json`) |
+| :--- | :--- | :--- | :--- |
+| `react` | dependency | `^19.1.0` | `19.3.1` |
+| `react-dom` | dependency | `^19.1.0` | `19.3.1` |
+| `react-router-dom` | dependency | `^7.6.0` | `7.18.7` |
+| `recharts` | dependency | `^2.15.3` | `2.15.4` |
+| `lucide-react` | dependency | `^0.511.0` | `0.511.0` |
+| `react-markdown` | dependency | `^10.1.0` | `10.1.0` |
+| `remark-gfm` | dependency | `^4.0.1` | `4.0.1` |
+| `vite` | devDependency | `^6.3.5` | `6.4.6` |
+| `@vitejs/plugin-react` | devDependency | `^4.5.0` | `4.7.0` |
+| `tailwindcss` | devDependency | `^4.1.7` | `4.3.5` |
+| `@tailwindcss/vite` | devDependency | `^4.1.7` | `4.3.5` |
 
 ---
 
