@@ -1,0 +1,168 @@
+[
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-EVAL-01-IDLE-LONG",
+    "split": "evaluation",
+    "session_type": "benign_baseline",
+    "pcap_path": "m17_eval_01_idle_long.pcapng",
+    "captured_at_iso": "2026-12-08T14:00:00Z",
+    "environment_notes": "Held-out idle Windows 11 host baseline (10 min, evening window); background OS traffic uncontrolled.",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": []
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-EVAL-02-BROWSING-MIXED",
+    "split": "evaluation",
+    "session_type": "mixed",
+    "pcap_path": "m17_eval_02_browsing_mixed.pcapng",
+    "captured_at_iso": "2026-12-08T14:15:00Z",
+    "environment_notes": "Held-out browser streaming + web apps over IPv4/IPv6 (6 min); uncontrolled background traffic.",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": []
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-EVAL-03-DOWNLOAD-CHUNKED",
+    "split": "evaluation",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_eval_03_download_chunked.pcapng",
+    "captured_at_iso": "2026-12-08T14:30:00Z",
+    "environment_notes": "Held-out controlled 25 MB multi-stream download from authorized local HTTP/3 server (4 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-EVAL-DL-VOL-01",
+        "rule_id": "RULE_TRAFFIC_VOLUME",
+        "source_ip": "203.0.113.10",
+        "window_start": 1700010010.0,
+        "window_end": 1700010150.0,
+        "tolerance_seconds": 5.0,
+        "expected_label": "negative",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-EVAL-04-DNS-IPV6",
+    "split": "evaluation",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_eval_04_dns_ipv6.pcapng",
+    "captured_at_iso": "2026-12-08T14:40:00Z",
+    "environment_notes": "Held-out controlled IPv6/IPv4 DNS query sequence with varied 14s-25s intervals (4 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-EVAL-DNS-BC-01",
+        "rule_id": "RULE_BEACONING",
+        "source_ip": "10.20.0.10",
+        "destination_ip": "10.20.0.53",
+        "window_start": 1700010200.0,
+        "window_end": 1700010440.0,
+        "tolerance_seconds": 5.0,
+        "expected_label": "unknown",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-EVAL-05-MULTICAST-V6",
+    "split": "evaluation",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_eval_05_multicast_v6.pcapng",
+    "captured_at_iso": "2026-12-08T14:50:00Z",
+    "environment_notes": "Held-out controlled IPv6 mDNS (ff02::fb:5353) discovery at 18s intervals (4 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-EVAL-MDNS-V6-01",
+        "rule_id": "RULE_BEACONING",
+        "source_ip": "fe80::20",
+        "destination_ip": "ff02::fb",
+        "window_start": 1700010500.0,
+        "window_end": 1700010740.0,
+        "tolerance_seconds": 5.0,
+        "expected_label": "negative",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-EVAL-06-OUTBOUND-MIXED-FANOUT",
+    "split": "evaluation",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_eval_06_outbound_mixed_fanout.pcapng",
+    "captured_at_iso": "2026-12-08T15:00:00Z",
+    "environment_notes": "Held-out isolated lab horizontal+vertical TCP SYN sweep across 6 lab IPs x 6 ports (2 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-EVAL-OUT-SYN-01",
+        "rule_id": "RULE_SYN_SCAN",
+        "source_ip": "10.20.0.10",
+        "window_start": 1700010800.0,
+        "window_end": 1700010820.0,
+        "tolerance_seconds": 2.0,
+        "expected_label": "positive",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-EVAL-07-INBOUND-LAB-MULTI",
+    "split": "evaluation",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_eval_07_inbound_lab_multi.pcapng",
+    "captured_at_iso": "2026-12-08T15:10:00Z",
+    "environment_notes": "Held-out isolated lab peer sending 24 TCP SYNs with RST replies across 24 ports (2 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-EVAL-IN-SYN-01",
+        "rule_id": "RULE_SYN_SCAN",
+        "source_ip": "203.0.113.30",
+        "destination_ip": "10.20.0.10",
+        "window_start": 1700010900.0,
+        "window_end": 1700010925.0,
+        "tolerance_seconds": 2.0,
+        "expected_label": "positive",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-EVAL-08-PERIODIC-TCP-LAB",
+    "split": "evaluation",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_eval_08_periodic_tcp_lab.pcapng",
+    "captured_at_iso": "2026-12-08T15:20:00Z",
+    "environment_notes": "Held-out controlled lab TCP/8443 periodic connections every 22s with +/-2s jitter (3 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-EVAL-BEACON-01",
+        "rule_id": "RULE_BEACONING",
+        "source_ip": "10.20.0.10",
+        "destination_ip": "203.0.113.40",
+        "window_start": 1700011090.0,
+        "window_end": 1700011160.0,
+        "tolerance_seconds": 5.0,
+        "expected_label": "positive",
+        "expect_suppressed": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,169 @@
+[
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-CAL-01-IDLE",
+    "split": "calibration",
+    "session_type": "benign_baseline",
+    "pcap_path": "m17_cal_01_idle.pcapng",
+    "captured_at_iso": "2026-12-08T10:00:00Z",
+    "environment_notes": "Idle Windows 11 host baseline (5 min); background OS/telemetry traffic is uncontrolled.",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": []
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-CAL-02-BROWSING",
+    "split": "calibration",
+    "session_type": "benign_baseline",
+    "pcap_path": "m17_cal_02_browsing.pcapng",
+    "captured_at_iso": "2026-12-08T10:10:00Z",
+    "environment_notes": "Ordinary multi-tab HTTPS browsing (3 min); background CDN/DNS connections uncontrolled.",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": []
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-CAL-03-DOWNLOAD",
+    "split": "calibration",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_cal_03_download.pcapng",
+    "captured_at_iso": "2026-12-08T10:20:00Z",
+    "environment_notes": "Controlled 10 MB single-file HTTPS download from authorized local test server (2 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-CAL-DL-VOL-01",
+        "rule_id": "RULE_TRAFFIC_VOLUME",
+        "source_ip": "198.51.100.10",
+        "window_start": 1700000010.0,
+        "window_end": 1700000070.0,
+        "tolerance_seconds": 5.0,
+        "expected_label": "negative",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-CAL-04-DNS",
+    "split": "calibration",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_cal_04_dns.pcapng",
+    "captured_at_iso": "2026-12-08T10:30:00Z",
+    "environment_notes": "Controlled local DNS lookup bursts to authorized resolver (2 min, IPv4 UDP/53).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-CAL-DNS-BC-01",
+        "rule_id": "RULE_BEACONING",
+        "source_ip": "10.0.0.10",
+        "destination_ip": "10.0.0.53",
+        "window_start": 1700000100.0,
+        "window_end": 1700000220.0,
+        "tolerance_seconds": 5.0,
+        "expected_label": "unknown",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-CAL-05-MULTICAST",
+    "split": "calibration",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_cal_05_multicast.pcapng",
+    "captured_at_iso": "2026-12-08T10:40:00Z",
+    "environment_notes": "Controlled IPv4 mDNS (UDP/5353) and SSDP (UDP/1900) local discovery window (3 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-CAL-MDNS-01",
+        "rule_id": "RULE_BEACONING",
+        "source_ip": "10.0.0.10",
+        "destination_ip": "224.0.0.251",
+        "window_start": 1700000300.0,
+        "window_end": 1700000480.0,
+        "tolerance_seconds": 5.0,
+        "expected_label": "negative",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-CAL-06-OUTBOUND-FANOUT",
+    "split": "calibration",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_cal_06_outbound_fanout.pcapng",
+    "captured_at_iso": "2026-12-08T10:50:00Z",
+    "environment_notes": "Authorized isolated lab outbound TCP SYN sweep across 20 lab ports on RFC5737 target (1 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-CAL-OUT-SYN-01",
+        "rule_id": "RULE_SYN_SCAN",
+        "source_ip": "10.0.0.10",
+        "destination_ip": "198.51.100.20",
+        "window_start": 1700000500.0,
+        "window_end": 1700000520.0,
+        "tolerance_seconds": 2.0,
+        "expected_label": "positive",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-CAL-07-INBOUND-LAB",
+    "split": "calibration",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_cal_07_inbound_lab.pcapng",
+    "captured_at_iso": "2026-12-08T11:00:00Z",
+    "environment_notes": "Authorized isolated lab peer sending 18 TCP SYNs across ports 20..37 toward local VM (1 min).",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-CAL-IN-SYN-01",
+        "rule_id": "RULE_SYN_SCAN",
+        "source_ip": "198.51.100.30",
+        "destination_ip": "10.0.0.10",
+        "window_start": 1700000600.0,
+        "window_end": 1700000620.0,
+        "tolerance_seconds": 2.0,
+        "expected_label": "positive",
+        "expect_suppressed": false
+      }
+    ]
+  },
+  {
+    "schema_version": "1.0.0",
+    "session_id": "M17-CAL-08-PERIODIC-LAB",
+    "split": "calibration",
+    "session_type": "controlled_activity",
+    "pcap_path": "m17_cal_08_periodic_lab.pcapng",
+    "captured_at_iso": "2026-12-08T11:10:00Z",
+    "environment_notes": "Controlled lab UDP/8443 periodic heartbeat every 15s for 120s toward authorized lab sink.",
+    "clock_offset_seconds": 0.0,
+    "background_policy": "unknown",
+    "expected_events": [
+      {
+        "event_id": "EV-M17-CAL-BEACON-01",
+        "rule_id": "RULE_BEACONING",
+        "source_ip": "10.0.0.10",
+        "destination_ip": "198.51.100.40",
+        "window_start": 1700000770.0,
+        "window_end": 1700000830.0,
+        "tolerance_seconds": 5.0,
+        "expected_label": "positive",
+        "expect_suppressed": false
+      }
+    ]
+  }
+]

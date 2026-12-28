@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0.0",
+  "session_id": "M17-CAL-08-PERIODIC-LAB",
+  "split": "calibration",
+  "session_type": "controlled_activity",
+  "pcap_path": "m17_cal_08_periodic_lab.pcapng",
+  "captured_at_iso": "2026-12-08T11:10:00Z",
+  "environment_notes": "Windows 11 8GB RAM host; local isolated lab VLAN; background OS traffic uncontrolled.",
+  "clock_offset_seconds": 0.0,
+  "timestamp_uncertainty_seconds": 2.0,
+  "background_policy": "unknown",
+  "allowlist_entries": [],
+  "activities": [
+    {
+      "activity_id": "ACT-01-HEARTBEAT",
+      "description": "Controlled lab UDP/8443 periodic heartbeat every 15s for 120s toward authorized lab sink.",
+      "planned_start_iso": "2026-12-08T11:10:00Z",
+      "planned_end_iso": "2026-12-08T11:12:00Z",
+      "actual_start_iso": "2026-12-08T11:10:03Z",
+      "actual_end_iso": "2026-12-08T11:12:05Z",
+      "expected_behavior": "Periodic steady-interval UDP/8443 packets should trigger RULE_BEACONING after >= 5 intervals.",
+      "rule_id": "RULE_BEACONING",
+      "source_ip": "10.0.0.10",
+      "destination_ip": "198.51.100.40",
+      "protocol": "UDP",
+      "tolerance_seconds": 5.0,
+      "reviewed_label": "positive",
+      "expect_suppressed": false,
+      "deviations": "Started 3s after planned window due to manual script launch.",
+      "operator_notes": "Verified 9 packets sent at 15s intervals in isolated lab; no credentials or payloads recorded."
+    },
+    {
+      "activity_id": "ACT-02-BACKGROUND-OS",
+      "description": "Uncontrolled Windows Update / background telemetry observed during capture.",
+      "planned_start_iso": "2026-12-08T11:10:00Z",
+      "planned_end_iso": "2026-12-08T11:12:05Z",
+      "actual_start_iso": "2026-12-08T11:10:00Z",
+      "actual_end_iso": "2026-12-08T11:12:05Z",
+      "expected_behavior": "Background host traffic is not fully characterized; keep observational.",
+      "rule_id": null,
+      "source_ip": null,
+      "destination_ip": null,
+      "protocol": null,
+      "tolerance_seconds": 0.0,
+      "reviewed_label": "observational",
+      "expect_suppressed": false,
+      "deviations": "none",
+      "operator_notes": "Must not be auto-labeled negative; remains observational under background_policy='unknown'."
+    }
+  ]
+}

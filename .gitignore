@@ -1,0 +1,81 @@
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Python byte-compiled / cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+build/
+dist/
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment variables & secrets
+.env
+.env.local
+.env.*
+!.env.example
+
+# IDE & OS files
+.vscode/
+.idea/
+*.swp
+*.tmp
+*.bak
+*.orig
+Thumbs.db
+.DS_Store
+
+# NetSentry runtime outputs, logs, captures, and datasets (keep folder structure)
+logs/*
+!logs/.gitkeep
+*.log
+npm-debug.log*
+*.pcap
+*.pcapng
+
+models/*
+!models/.gitkeep
+models/netsentry_ml_v1.joblib
+
+reports/*
+!reports/.gitkeep
+!reports/stage2_evaluation_summary.json
+!reports/randomforestclassifier_confusion_matrix.png
+!reports/randomforestclassifier_curves.png
+
+# Local session manifests and activity logs (may contain real IP addresses and timestamps)
+*.manifest.json
+*.activity_log.json
+*.jsonl.part
+manifests/
+data/corpus/local/
+
+data/raw/*
+!data/raw/.gitkeep
+
+data/processed/*
+!data/processed/.gitkeep
+
+# SQLite database files (do not ignore entire data/ directory)
+*.db
+*.db-wal
+*.db-shm
+data/*.db
+data/*.db-wal
+data/*.db-shm
+*.sqlite
+*.sqlite3
+
+# Frontend dependencies and build artifacts
+frontend/node_modules/
+frontend/dist/

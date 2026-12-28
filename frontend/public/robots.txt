@@ -1,0 +1,4 @@
+# NetSentry is a locally operated security operations dashboard, not a public marketing site.
+# Note: robots.txt is an advisory crawler directive and does not provide access control or security.
+User-agent: *
+Disallow: /
