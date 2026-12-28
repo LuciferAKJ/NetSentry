@@ -186,3 +186,13 @@ $env:NETSENTRY_DNS_RESOLVER_IPS = "10.0.0.53,fd00::53"
   ```powershell
   .\.venv\Scripts\python.exe main.py --build-manifest data\corpus\local\calibration\session.activity_log.json --manifest-out data\corpus\local\calibration\session.manifest.json
   ```
+
+---
+
+## GitHub Actions CI (`.github/workflows/ci.yml`)
+
+NetSentry includes a read-only (`permissions: contents: read`) GitHub Actions workflow triggered on pushes to `main`, pull requests targeting `main`, and manual `workflow_dispatch`:
+
+- **Backend (`windows-latest`, Python `3.13`):** Installs pinned dependencies from `requirements.txt`, runs `python -m compileall -q netsentry tests main.py`, and executes `python -m unittest discover -s tests -q`. The suite is expected to run `476` tests with `1` documented skip (`tests.test_e2e_system.TestEndToEndSystem.test_trained_official_bundle_loads_if_present`, which skips cleanly when the excluded `models/netsentry_ml_v1.joblib` artifact is absent).
+- **Frontend (`ubuntu-latest`, Node.js `24`):** Installs locked dependencies via `npm ci --prefix frontend`, runs `npm --prefix frontend test` (`7` contract tests), and verifies the Vite production build via `npm --prefix frontend run build`.
+- **Live Capture Exclusion:** Live Npcap packet capture, Administrator privileges, private corpus recordings, and pre-trained ML bundles are intentionally excluded from hosted CI because GitHub-hosted runners do not provide authorized local network interfaces or Npcap capture environments.
