@@ -107,10 +107,12 @@ class TestMetadataSchema(unittest.TestCase):
         self.assertEqual(norm["dst_ip"], "2606:4700:7::da")
 
     def test_extract_packet_metadata_compatibility(self):
+        src_mac = "02:00:00:00:00:01"
+        dst_mac = "02:00:00:00:00:02"
         pkts = [
-            Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / TCP(sport=1234, dport=80, flags="PA") / Raw(b"secret"),
-            Ether() / IPv6(src="fd00::1", dst="fd00::2") / UDP(sport=5000, dport=5353) / Raw(b"mdns"),
-            Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / ICMP(type=8, code=0),
+            Ether(src=src_mac, dst=dst_mac) / IP(src="10.0.0.1", dst="10.0.0.2") / TCP(sport=1234, dport=80, flags="PA") / Raw(b"secret"),
+            Ether(src=src_mac, dst=dst_mac) / IPv6(src="fd00::1", dst="fd00::2") / UDP(sport=5000, dport=5353) / Raw(b"mdns"),
+            Ether(src=src_mac, dst=dst_mac) / IP(src="10.0.0.1", dst="10.0.0.2") / ICMP(type=8, code=0),
         ]
         for idx, pkt in enumerate(pkts):
             pkt.time = 1700000100.0 + idx

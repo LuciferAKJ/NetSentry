@@ -29,7 +29,7 @@ class TestPacketSnifferMetadata(unittest.TestCase):
     def test_ipv4_tcp_packet(self) -> None:
         """IPv4 TCP packet extracts addresses, ports, flags, length, and timestamp."""
         pkt = (
-            Ether()
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
             / IP(src="192.168.1.10", dst="93.184.216.34")
             / TCP(sport=54321, dport=443, flags="S")
             / Raw(load=self.DUMMY_PAYLOAD)
@@ -566,8 +566,11 @@ class TestInterfaceDiscoveryAndRecommendation(unittest.TestCase):
         """ip_length measures IPv4/IPv6 network bytes without Ethernet, VLAN, or padding."""
         from scapy.all import Dot1Q, Ether, IP, IPv6, TCP, UDP
 
+        src_mac = "02:00:00:00:00:01"
+        dst_mac = "02:00:00:00:00:02"
+
         # Parsed IPv4 frame with Ethernet (14B), Dot1Q VLAN (4B), and 10B Ethernet padding
-        raw_v4 = Ether() / Dot1Q(vlan=10) / IP(src="10.0.0.1", dst="10.0.0.2") / TCP(sport=12345, dport=80) / b"hello"
+        raw_v4 = Ether(src=src_mac, dst=dst_mac) / Dot1Q(vlan=10) / IP(src="10.0.0.1", dst="10.0.0.2") / TCP(sport=12345, dport=80) / b"hello"
         padded_v4 = Ether(bytes(raw_v4) + (b"\x00" * 10))
         padded_v4.time = 1700000010.0
         meta_v4 = packet_sniffer.extract_packet_metadata(padded_v4)
@@ -577,7 +580,7 @@ class TestInterfaceDiscoveryAndRecommendation(unittest.TestCase):
         self.assertGreater(meta_v4["length"], meta_v4["ip_length"])
 
         # Parsed IPv6 frame with Ethernet (14B) + Dot1Q VLAN (4B) + UDP payload (10B -> 40+8+2=50B)
-        raw_v6 = Ether() / Dot1Q(vlan=20) / IPv6(src="fd00::1", dst="fd00::2") / UDP(sport=5000, dport=5353) / b"hi"
+        raw_v6 = Ether(src=src_mac, dst=dst_mac) / Dot1Q(vlan=20) / IPv6(src="fd00::1", dst="fd00::2") / UDP(sport=5000, dport=5353) / b"hi"
         parsed_v6 = Ether(bytes(raw_v6))
         parsed_v6.time = 1700000011.0
         meta_v6 = packet_sniffer.extract_packet_metadata(parsed_v6)
@@ -587,7 +590,7 @@ class TestInterfaceDiscoveryAndRecommendation(unittest.TestCase):
         self.assertEqual(meta_v6["length"] - meta_v6["ip_length"], 18)
 
         # Unbuilt synthetic packet still computes ip_length without Ethernet header
-        unbuilt_v4 = Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=1000, dport=53) / b"abcd"
+        unbuilt_v4 = Ether(src=src_mac, dst=dst_mac) / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=1000, dport=53) / b"abcd"
         unbuilt_v4.time = 1700000012.0
         meta_unbuilt = packet_sniffer.extract_packet_metadata(unbuilt_v4)
         assert meta_unbuilt is not None

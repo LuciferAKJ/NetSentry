@@ -59,19 +59,19 @@ class TestOfflinePcapReplay(unittest.TestCase):
     def test_benign_mixed_tcp_udp_traffic_produces_zero_alerts(self) -> None:
         """Normal TCP 3-way handshake and DNS UDP exchange produce no alerts."""
         packets = [
-            Ether()
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
             / IP(src="192.168.1.70", dst="93.184.216.34")
             / TCP(sport=54321, dport=443, flags="S"),
-            Ether()
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
             / IP(src="93.184.216.34", dst="192.168.1.70")
             / TCP(sport=443, dport=54321, flags="SA"),
-            Ether()
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
             / IP(src="192.168.1.70", dst="93.184.216.34")
             / TCP(sport=54321, dport=443, flags="PA"),
-            Ether()
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
             / IP(src="192.168.1.70", dst="8.8.8.8")
             / UDP(sport=55000, dport=53),
-            Ether()
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
             / IP(src="8.8.8.8", dst="192.168.1.70")
             / UDP(sport=53, dport=55000),
         ]
@@ -100,7 +100,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         packets = []
         for idx in range(15):
             pkt = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.168.1.99", dst="192.168.1.70")
                 / TCP(sport=40000, dport=1000 + idx, flags="S")
             )
@@ -122,7 +122,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         packets = []
         for idx in range(10):
             pkt = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="10.0.0.50", dst="192.168.1.70")
                 / UDP(sport=50000, dport=2000 + idx)
             )
@@ -141,12 +141,12 @@ class TestOfflinePcapReplay(unittest.TestCase):
     def test_unsupported_packets_skipped_and_max_packets_respected(self) -> None:
         """ARP packets are skipped cleanly and max_packets caps streaming read."""
         packets = [
-            Ether() / ARP(psrc="192.168.1.1", pdst="192.168.1.70"),
-            Ether()
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / ARP(psrc="192.168.1.1", pdst="192.168.1.70"),
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
             / IP(src="192.168.1.70", dst="8.8.8.8")
             / UDP(sport=55000, dport=53),
-            Ether() / ARP(psrc="192.168.1.2", pdst="192.168.1.70"),
-            Ether()
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / ARP(psrc="192.168.1.2", pdst="192.168.1.70"),
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
             / IP(src="192.168.1.70", dst="1.1.1.1")
             / UDP(sport=55001, dport=53),
         ]
@@ -194,7 +194,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         packets = []
         for idx in range(15):
             pkt = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.168.1.99", dst="192.168.1.70")
                 / TCP(sport=40000, dport=3000 + idx, flags="S")
             )
@@ -246,7 +246,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         packets = []
         for idx in range(15):
             pkt = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.168.1.99", dst="192.168.1.70")
                 / TCP(sport=41000, dport=4000 + idx, flags="S")
                 / Raw(load=secret)
@@ -269,7 +269,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
     def test_cli_replay_exports_json_and_never_starts_live_capture_or_flask(self) -> None:
         """main.py --replay runs offline, writes JSON, and returns proper exit codes."""
         pkt = (
-            Ether()
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
             / IP(src="192.168.1.70", dst="8.8.8.8")
             / UDP(sport=55000, dport=53)
         )
@@ -310,10 +310,10 @@ class TestOfflinePcapReplay(unittest.TestCase):
         from tests.test_ml_detector import _StubProbabilityModel, _write_test_bundle
 
         packets = [
-            Ether() / IP(src="192.168.1.70", dst="93.184.216.34") / TCP(sport=54000, dport=443, flags="S"),
-            Ether() / IP(src="93.184.216.34", dst="192.168.1.70") / TCP(sport=443, dport=54000, flags="SA"),
-            Ether() / IP(src="192.168.1.70", dst="93.184.216.34") / TCP(sport=54000, dport=443, flags="A"),
-            Ether() / IP(src="192.168.1.70", dst="93.184.216.34") / TCP(sport=54000, dport=443, flags="PA"),
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="192.168.1.70", dst="93.184.216.34") / TCP(sport=54000, dport=443, flags="S"),
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="93.184.216.34", dst="192.168.1.70") / TCP(sport=443, dport=54000, flags="SA"),
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="192.168.1.70", dst="93.184.216.34") / TCP(sport=54000, dport=443, flags="A"),
+            Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="192.168.1.70", dst="93.184.216.34") / TCP(sport=54000, dport=443, flags="PA"),
         ]
         for idx, p in enumerate(packets):
             p.time = BASE_TS + idx * 0.2
@@ -359,13 +359,13 @@ class TestOfflinePcapReplay(unittest.TestCase):
         cdns = ["93.184.216.34", "151.101.1.69", "104.16.132.229"]
         for idx, dst in enumerate(cdns):
             p1 = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.168.1.70", dst=dst)
                 / TCP(sport=51000 + idx, dport=443, flags="S")
             )
             p1.time = BASE_TS + idx * 0.05
             p2 = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src=dst, dst="192.168.1.70")
                 / TCP(sport=443, dport=51000 + idx, flags="SA")
             )
@@ -375,7 +375,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         ooo_pkts = []
         for ts in (BASE_TS + 1.0, BASE_TS + 1.0, BASE_TS + 0.5, BASE_TS + 1.5):
             p = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.168.1.70", dst="1.1.1.1")
                 / TCP(sport=52000, dport=443, flags="PA")
             )
@@ -404,7 +404,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
             pkts = []
             for idx, ts in enumerate(timestamps):
                 p = (
-                    Ether()
+                    Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                     / IP(src=src, dst=dst)
                     / TCP(sport=53000 + idx, dport=dport, flags="S")
                 )
@@ -436,7 +436,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         long_flow_pkts = []
         for idx in range(8):
             p = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.168.1.85", dst="198.51.100.14")
                 / TCP(sport=54000, dport=443, flags="S" if idx == 0 else "PA")
             )
@@ -499,7 +499,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         # Attacker 192.168.1.99 -> 10.0.0.50: SYN scan (15 SYNs across 6 ports) + Port scan (10 UDP ports)
         for idx in range(15):
             p = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.168.1.99", dst="10.0.0.50")
                 / TCP(sport=40000 + idx, dport=100 + (idx % 6), flags="S")
             )
@@ -507,7 +507,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
             pkts.append(p)
         for idx in range(10):
             p = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.168.1.99", dst="10.0.0.50")
                 / UDP(sport=41000 + idx, dport=2000 + idx)
             )
@@ -517,7 +517,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         # Unrelated source 192.168.1.200 -> 10.0.0.60: single UDP port scan (10 ports)
         for idx in range(10):
             p = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.168.1.200", dst="10.0.0.60")
                 / UDP(sport=42000 + idx, dport=3000 + idx)
             )
@@ -550,7 +550,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
             self.assertIsNone(r_empty.capture_duration_seconds)
 
             # 2. Single-packet capture -> duration 0.0
-            p_single = Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=53)
+            p_single = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=53)
             p_single.time = BASE_TS + 10.0
             single_pcap = _write_pcap(tmp / "single_ts.pcap", [p_single])
             r_single = replay_pcap(single_pcap)
@@ -559,9 +559,9 @@ class TestOfflinePcapReplay(unittest.TestCase):
             self.assertEqual(r_single.capture_duration_seconds, 0.0)
 
             # 3. Out-of-order packets -> min/max determine start/end/duration
-            p1 = Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=53)
-            p2 = Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50001, dport=53)
-            p3 = Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50002, dport=53)
+            p1 = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=53)
+            p2 = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50001, dport=53)
+            p3 = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50002, dport=53)
             p1.time = BASE_TS + 20.0
             p2.time = BASE_TS + 5.0
             p3.time = BASE_TS + 35.0
@@ -591,7 +591,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         pkts = []
         for idx in range(12):
             p = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="10.50.0.10", dst="10.50.0.20")
                 / TCP(sport=45000, dport=1000 + idx, flags="S")
             )
@@ -641,7 +641,7 @@ class TestOfflinePcapReplay(unittest.TestCase):
         pkts = []
         for idx in range(15):
             p = (
-                Ether()
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                 / IP(src="192.0.2.50", dst="198.51.100.50")
                 / TCP(sport=45000 + idx, dport=443, flags="S")
             )
@@ -1008,13 +1008,13 @@ class TestOfflinePcapReplay(unittest.TestCase):
             bundle = _write_test_bundle(tmp / "m.joblib", _StubProbabilityModel(0.80), threshold=0.50)
             pkts = [
                 # 1-pkt UDP -> excluded (insufficient_packets)
-                Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=53) / b"a",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=53) / b"a",
                 # 2-pkt midstream TCP -> excluded (tcp_midstream_no_forward_syn)
-                Ether() / IP(src="10.0.0.3", dst="10.0.0.4") / TCP(sport=50001, dport=80, flags="PA") / b"b",
-                Ether() / IP(src="10.0.0.4", dst="10.0.0.3") / TCP(sport=80, dport=50001, flags="A") / b"c",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.3", dst="10.0.0.4") / TCP(sport=50001, dport=80, flags="PA") / b"b",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.4", dst="10.0.0.3") / TCP(sport=80, dport=50001, flags="A") / b"c",
                 # 2-pkt eligible UDP -> scored & policy-suppressed
-                Ether() / IP(src="10.0.0.5", dst="10.0.0.99") / UDP(sport=50002, dport=443) / b"d",
-                Ether() / IP(src="10.0.0.5", dst="10.0.0.99") / UDP(sport=50002, dport=443) / b"e",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.5", dst="10.0.0.99") / UDP(sport=50002, dport=443) / b"d",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.5", dst="10.0.0.99") / UDP(sport=50002, dport=443) / b"e",
             ]
             timestamps = [BASE_TS, BASE_TS + 1.0, BASE_TS + 1.5, BASE_TS + 2.0, BASE_TS + 2.5]
             for pkt, ts in zip(pkts, timestamps):
@@ -1173,10 +1173,10 @@ class TestSharedMetadataStreamReplay(unittest.TestCase):
     def test_pcap_and_stream_equivalence(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             pkts = [
-                Ether() / IP(src="10.0.0.10", dst="10.0.0.20") / TCP(sport=50000, dport=80, flags="S") / Raw(b"x"),
-                Ether() / IP(src="10.0.0.20", dst="10.0.0.10") / TCP(sport=80, dport=50000, flags="SA"),
-                Ether() / IP(src="10.0.0.10", dst="10.0.0.20") / TCP(sport=50000, dport=80, flags="A"),
-                Ether() / IP(src="10.0.0.10", dst="10.0.0.20") / TCP(sport=50000, dport=80, flags="PA") / Raw(b"hello"),
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.10", dst="10.0.0.20") / TCP(sport=50000, dport=80, flags="S") / Raw(b"x"),
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.20", dst="10.0.0.10") / TCP(sport=80, dport=50000, flags="SA"),
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.10", dst="10.0.0.20") / TCP(sport=50000, dport=80, flags="A"),
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.10", dst="10.0.0.20") / TCP(sport=50000, dport=80, flags="PA") / Raw(b"hello"),
             ]
             for idx, pkt in enumerate(pkts):
                 pkt.time = BASE_TS + idx * 0.5

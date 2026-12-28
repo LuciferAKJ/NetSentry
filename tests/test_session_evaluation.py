@@ -44,7 +44,7 @@ def _write_manifest(path: Path, payload: dict) -> Path:
 def _scan_packets(src_ip: str, dst_ip: str, start_ts: float, count: int = 12) -> list:
     pkts = []
     for idx in range(count):
-        pkt = Ether() / IP(src=src_ip, dst=dst_ip) / TCP(sport=45000, dport=1000 + idx, flags="S")
+        pkt = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src=src_ip, dst=dst_ip) / TCP(sport=45000, dport=1000 + idx, flags="S")
         pkt.time = start_ts + idx * 0.1
         pkts.append(pkt)
     return pkts
@@ -53,7 +53,7 @@ def _scan_packets(src_ip: str, dst_ip: str, start_ts: float, count: int = 12) ->
 def _benign_packets(src_ip: str, dst_ip: str, start_ts: float) -> list:
     pkts = []
     for idx in range(3):
-        pkt = Ether() / IP(src=src_ip, dst=dst_ip) / UDP(sport=55000 + idx, dport=53)
+        pkt = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src=src_ip, dst=dst_ip) / UDP(sport=55000 + idx, dport=53)
         pkt.time = start_ts + idx * 10.0
         pkts.append(pkt)
     return pkts
@@ -473,7 +473,7 @@ class TestSessionEvaluation(unittest.TestCase):
                 _write_pcap(
                     root / tpl["pcap_path"],
                     [
-                        Ether()
+                        Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                         / IP(src="10.0.0.10", dst="10.0.0.53")
                         / UDP(sport=50000, dport=53)
                     ],
@@ -490,7 +490,7 @@ class TestSessionEvaluation(unittest.TestCase):
             _write_pcap(
                 obs_pcap,
                 [
-                    Ether()
+                    Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                     / IP(src="10.0.0.77", dst="198.51.100.77")
                     / TCP(sport=40000 + i, dport=22 + i, flags="S")
                     for i in range(16)
@@ -542,7 +542,7 @@ class TestSessionEvaluation(unittest.TestCase):
             pkts = []
             for idx in range(8):
                 pkt = (
-                    Ether()
+                    Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                     / IP(src="10.0.0.10", dst="198.51.100.40")
                     / UDP(sport=44000, dport=8443)
                 )
@@ -721,7 +721,7 @@ class TestSessionEvaluation(unittest.TestCase):
             dns_pkts = []
             for idx in range(10):
                 pkt = (
-                    Ether()
+                    Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                     / IP(src="10.0.0.10", dst="10.0.0.53")
                     / UDP(sport=51000, dport=53)
                 )
@@ -778,14 +778,14 @@ class TestSessionEvaluation(unittest.TestCase):
             # 2-packet UDP flow (positive duration) so it is eligible for ML scoring
             pkts = []
             for idx, dt in enumerate((0.0, 0.5)):
-                pkt = Ether() / IP(src="10.0.0.10", dst="10.0.0.53") / UDP(sport=50000, dport=5353) / (b"a" * 20)
+                pkt = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.10", dst="10.0.0.53") / UDP(sport=50000, dport=5353) / (b"a" * 20)
                 pkt.time = BASE_TS + dt
                 pkts.append(pkt)
             cal_pcap = _write_pcap(root / "cal_ml.pcap", pkts)
 
             pkts_eval = []
             for dt in (0.0, 0.6):
-                pkt = Ether() / IP(src="10.0.0.20", dst="10.0.0.54") / UDP(sport=50001, dport=5353) / (b"b" * 20)
+                pkt = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.20", dst="10.0.0.54") / UDP(sport=50001, dport=5353) / (b"b" * 20)
                 pkt.time = BASE_TS + 10.0 + dt
                 pkts_eval.append(pkt)
             eval_pcap = _write_pcap(root / "eval_ml.pcap", pkts_eval)
@@ -905,7 +905,7 @@ class TestSessionEvaluation(unittest.TestCase):
             root = Path(tmpdir)
             pkts = []
             for dt in (0.0, 0.5):
-                pkt = Ether() / IP(src="10.0.0.10", dst="10.0.0.53") / UDP(sport=50000, dport=5353) / (b"a" * 20)
+                pkt = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.10", dst="10.0.0.53") / UDP(sport=50000, dport=5353) / (b"a" * 20)
                 pkt.time = BASE_TS + dt
                 pkts.append(pkt)
             pcap = _write_pcap(root / "sep.pcap", pkts)
@@ -969,15 +969,15 @@ class TestSessionEvaluation(unittest.TestCase):
             # Mixed PCAP: 10.0.0.1->10.0.0.2 (emits), 10.0.0.1->10.0.0.99 (policy suppressed), 10.0.0.1->10.0.0.2 later (cooldown suppressed)
             pkts = []
             for dt in (0.0, 0.5):
-                p = Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=443) / (b"a" * 30)
+                p = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=443) / (b"a" * 30)
                 p.time = BASE_TS + dt
                 pkts.append(p)
             for dt in (0.0, 0.5):
-                p = Ether() / IP(src="10.0.0.3", dst="10.0.0.99") / UDP(sport=50001, dport=443) / (b"b" * 30)
+                p = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.3", dst="10.0.0.99") / UDP(sport=50001, dport=443) / (b"b" * 30)
                 p.time = BASE_TS + 1.0 + dt
                 pkts.append(p)
             for dt in (0.0, 0.5):
-                p = Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50002, dport=443) / (b"c" * 30)
+                p = Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50002, dport=443) / (b"c" * 30)
                 p.time = BASE_TS + 20.0 + dt
                 pkts.append(p)
             pcap = _write_pcap(root / "mixed.pcap", pkts)
@@ -1046,9 +1046,9 @@ class TestSessionEvaluation(unittest.TestCase):
 
             # Session 1: 1 excluded 1-pkt flow + 1 eligible 2-pkt flow (1 anomaly)
             p1 = [
-                Ether() / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=53) / b"a",
-                Ether() / IP(src="10.0.0.1", dst="10.0.0.3") / UDP(sport=50001, dport=443) / b"b",
-                Ether() / IP(src="10.0.0.1", dst="10.0.0.3") / UDP(sport=50001, dport=443) / b"c",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.2") / UDP(sport=50000, dport=53) / b"a",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.3") / UDP(sport=50001, dport=443) / b"b",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.1", dst="10.0.0.3") / UDP(sport=50001, dport=443) / b"c",
             ]
             for pkt, ts in zip(p1, (BASE_TS, BASE_TS + 1.0, BASE_TS + 1.5)):
                 pkt.time = ts
@@ -1056,10 +1056,10 @@ class TestSessionEvaluation(unittest.TestCase):
 
             # Session 2: 2 eligible 2-pkt flows (2 anomalies; 1 policy-suppressed via allowlist)
             p2 = [
-                Ether() / IP(src="10.0.0.4", dst="10.0.0.5") / UDP(sport=50002, dport=443) / b"d",
-                Ether() / IP(src="10.0.0.4", dst="10.0.0.5") / UDP(sport=50002, dport=443) / b"e",
-                Ether() / IP(src="10.0.0.4", dst="10.0.0.99") / UDP(sport=50003, dport=443) / b"f",
-                Ether() / IP(src="10.0.0.4", dst="10.0.0.99") / UDP(sport=50003, dport=443) / b"g",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.4", dst="10.0.0.5") / UDP(sport=50002, dport=443) / b"d",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.4", dst="10.0.0.5") / UDP(sport=50002, dport=443) / b"e",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.4", dst="10.0.0.99") / UDP(sport=50003, dport=443) / b"f",
+                Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02") / IP(src="10.0.0.4", dst="10.0.0.99") / UDP(sport=50003, dport=443) / b"g",
             ]
             for pkt, ts in zip(p2, (BASE_TS + 10.0, BASE_TS + 10.5, BASE_TS + 11.0, BASE_TS + 11.5)):
                 pkt.time = ts

@@ -374,7 +374,7 @@ class TestSuppressionIntegrationAndTelemetry(unittest.TestCase):
             try:
                 for idx in range(10):
                     p = (
-                        Ether()
+                        Ether(src="02:00:00:00:00:01", dst="02:00:00:00:00:02")
                         / IP(src="192.168.1.70", dst="10.0.0.5")
                         / TCP(sport=40000, dport=1000 + idx, flags="S")
                     )
