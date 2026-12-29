@@ -18,6 +18,7 @@ import {
 import {
   fetchIncidentDetail,
   fetchIncidents,
+  isDemoMode,
   updateIncidentStatus,
 } from "../services/api";
 import { formatNumber, formatTimestamp } from "../utils/formatters";
@@ -601,13 +602,19 @@ export default function IncidentsPage() {
                       </Link>
                     </div>
 
+                    {isDemoMode() ? (
+                      <p className="text-[11px] text-[#89CEFF]">
+                        Incident status updates are disabled in read-only demo mode.
+                      </p>
+                    ) : null}
+
                     <div className="flex flex-wrap items-center gap-2">
                       {selectedIncident.status === "OPEN" ? (
                         <button
                           type="button"
-                          disabled={statusSubmitting}
+                          disabled={statusSubmitting || isDemoMode()}
                           onClick={() => handleStatusTransition("ACKNOWLEDGED")}
-                          className="inline-flex items-center gap-1.5 rounded border border-[#F59E0B]/40 bg-[#2E200B] px-3 py-1.5 text-xs font-semibold text-[#FBBF24] transition hover:bg-[#3B2A10] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded border border-[#F59E0B]/40 bg-[#2E200B] px-3 py-1.5 text-xs font-semibold text-[#FBBF24] transition hover:bg-[#3B2A10] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                           {statusSubmitting ? "Updating..." : "Acknowledge"}
@@ -617,9 +624,9 @@ export default function IncidentsPage() {
                       {selectedIncident.status !== "RESOLVED" ? (
                         <button
                           type="button"
-                          disabled={statusSubmitting}
+                          disabled={statusSubmitting || isDemoMode()}
                           onClick={() => handleStatusTransition("RESOLVED")}
-                          className="inline-flex items-center gap-1.5 rounded border border-[#22C55E]/40 bg-[#0F291E] px-3 py-1.5 text-xs font-semibold text-[#4ADE80] transition hover:bg-[#163829] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded border border-[#22C55E]/40 bg-[#0F291E] px-3 py-1.5 text-xs font-semibold text-[#4ADE80] transition hover:bg-[#163829] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                           {statusSubmitting ? "Updating..." : "Resolve"}
@@ -629,9 +636,9 @@ export default function IncidentsPage() {
                       {selectedIncident.status !== "OPEN" ? (
                         <button
                           type="button"
-                          disabled={statusSubmitting}
+                          disabled={statusSubmitting || isDemoMode()}
                           onClick={() => handleStatusTransition("OPEN")}
-                          className="inline-flex items-center gap-1.5 rounded border border-[#2A3346] bg-[#191F2F] px-3 py-1.5 text-xs font-semibold text-[#DDE2F8] transition hover:bg-[#242A3A] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded border border-[#2A3346] bg-[#191F2F] px-3 py-1.5 text-xs font-semibold text-[#DDE2F8] transition hover:bg-[#242A3A] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                           {statusSubmitting ? "Updating..." : "Reopen"}

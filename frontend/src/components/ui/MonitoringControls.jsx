@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   fetchInterfaces,
+  isDemoMode,
   startMonitoring,
   stopMonitoring,
 } from "../../services/api";
@@ -60,7 +61,13 @@ export default function MonitoringControls({ status, onStatusChange }) {
   const [actionError, setActionError] = useState("");
   const [actionSuccess, setActionSuccess] = useState("");
 
+  const demoMode = isDemoMode();
   const loadInterfaces = useCallback(async (signal) => {
+    if (demoMode) {
+      setLoadingInterfaces(false);
+      setDiscovery({ interfaces: [], recommended_interface: null });
+      return;
+    }
     setLoadingInterfaces(true);
     setDiscoveryError("");
     try {
@@ -168,6 +175,45 @@ export default function MonitoringControls({ status, onStatusChange }) {
       setBusy(false);
       setPendingAction(null);
     }
+  }
+
+  if (demoMode) {
+    return (
+      <div className="ns-card p-4" aria-label="Read-only demo monitoring controls">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[#DDE2F8]">
+                Monitoring Controls (Read-Only Demo)
+              </span>
+              <MonitoringStateBadge state={status?.monitoring_state || "stopped"} />
+            </div>
+            <p className="text-xs text-[#BEC8D2]">
+              Start/stop monitoring and live interface selection are disabled in
+              read-only browser demo mode.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled
+              className="inline-flex cursor-not-allowed items-center gap-2 rounded-md bg-[#22C55E] px-3 py-1.5 text-xs font-semibold text-[#052E16] opacity-40"
+            >
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              Start Monitoring
+            </button>
+            <button
+              type="button"
+              disabled
+              className="inline-flex cursor-not-allowed items-center gap-2 rounded-md border border-[#2A3346] bg-[#191F2F] px-3 py-1.5 text-xs font-semibold text-[#DDE2F8] opacity-40"
+            >
+              <Square className="h-3.5 w-3.5" aria-hidden="true" />
+              Stop Monitoring
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

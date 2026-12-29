@@ -8,6 +8,7 @@ import MonitoringControls from "../components/ui/MonitoringControls";
 import StatCard from "../components/ui/StatCard";
 import { ErrorBanner } from "../components/ui/StateFeedback";
 import { MonitoringStateBadge } from "../components/ui/StatusBadge";
+import { isDemoMode } from "../services/api";
 
 function StatePill({ ok, okText, failText, warn = false, neutral = false }) {
   const cls = ok
@@ -64,8 +65,9 @@ export default function SystemStatusPage({
             System Status &amp; Diagnostics
           </h2>
           <p className="text-xs text-[#BEC8D2] sm:text-sm">
-            Independent health and configuration telemetry for the Flask API,
-            Scapy capture runtime, detection engines, and SQLite persistence.
+            {isDemoMode()
+              ? "Simulated demo environment telemetry using deterministic synthetic fixtures (no live host interfaces, capture, or local SQLite database)."
+              : "Independent health and configuration telemetry for the Flask API, Scapy capture runtime, detection engines, and SQLite persistence."}
           </p>
         </div>
         <button
@@ -88,9 +90,15 @@ export default function SystemStatusPage({
       <section aria-label="Subsystem summary">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
-            title="Flask REST API"
+            title={isDemoMode() ? "Demo Data Adapter" : "Flask REST API"}
             value={apiConnected ? "Healthy" : "Unavailable"}
-            subtitle={apiConnected ? "127.0.0.1:5000" : "Backend unreachable"}
+            subtitle={
+              isDemoMode()
+                ? "Static synthetic fixture (no local backend)"
+                : apiConnected
+                ? "127.0.0.1:5000"
+                : "Backend unreachable"
+            }
             icon={Server}
             accent={apiConnected ? "green" : "red"}
           />

@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { MonitoringStateBadge } from "../ui/StatusBadge";
+import { isDemoMode } from "../../services/api";
 
 const NAV_ITEMS = [
   { to: "/", label: "Overview", icon: LayoutDashboard, end: true },
@@ -74,6 +75,7 @@ export default function DashboardLayout({ apiConnected, status }) {
 
   const pageTitle = PAGE_TITLES[location.pathname] || "Page Not Found";
   const currentYear = new Date().getFullYear();
+  const demoMode = isDemoMode();
 
   return (
     <div className="flex min-h-screen overflow-x-hidden bg-[#080E1D] text-[#DDE2F8]">
@@ -224,7 +226,11 @@ export default function DashboardLayout({ apiConnected, status }) {
                 }`}
                 aria-hidden="true"
               />
-              {apiConnected ? "API Connected" : "API Disconnected"}
+              {demoMode
+                ? "Demo Data"
+                : apiConnected
+                ? "API Connected"
+                : "API Disconnected"}
             </span>
 
             <span className="ns-tabular hidden font-mono text-[11px] text-[#88929B] md:inline">
@@ -232,6 +238,16 @@ export default function DashboardLayout({ apiConnected, status }) {
             </span>
           </div>
         </header>
+
+        {demoMode ? (
+          <div
+            role="status"
+            className="border-b border-[#0EA5E9]/35 bg-[#0C1D36] px-4 py-2 text-xs font-medium text-[#BAE6FD] sm:px-6"
+          >
+            DEMO MODE — This application uses synthetic sample network data. It
+            does not monitor your device or network.
+          </div>
+        ) : null}
 
         <main className="flex-1 p-4 sm:p-6">
           <Outlet />

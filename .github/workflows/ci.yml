@@ -60,3 +60,6 @@ jobs:
 
       - name: Run frontend production build
         run: npm --prefix frontend run build
+
+      - name: Run frontend hosted demo build
+        run: npm --prefix frontend run build:demo

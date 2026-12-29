@@ -14,6 +14,7 @@ import {
 import {
   fetchAlertDetail,
   fetchAlerts,
+  isDemoMode,
   updateAlertFeedback,
   updateAlertStatus,
 } from "../services/api";
@@ -854,13 +855,19 @@ export default function ThreatAlertsPage() {
                       </Link>
                     </div>
 
+                    {isDemoMode() ? (
+                      <p className="text-[11px] text-[#89CEFF]">
+                        Alert status updates are disabled in read-only demo mode.
+                      </p>
+                    ) : null}
+
                     <div className="flex flex-wrap items-center gap-2">
                       {selectedAlert.status === "OPEN" ? (
                         <button
                           type="button"
-                          disabled={triageSubmitting}
+                          disabled={triageSubmitting || isDemoMode()}
                           onClick={() => handleStatusTransition("ACKNOWLEDGED")}
-                          className="inline-flex items-center gap-1.5 rounded border border-[#F59E0B]/40 bg-[#2E200B] px-3 py-1.5 text-xs font-semibold text-[#FBBF24] transition hover:bg-[#3B2A10] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded border border-[#F59E0B]/40 bg-[#2E200B] px-3 py-1.5 text-xs font-semibold text-[#FBBF24] transition hover:bg-[#3B2A10] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                           {triageSubmitting ? "Updating..." : "Acknowledge"}
@@ -871,9 +878,9 @@ export default function ThreatAlertsPage() {
                       selectedAlert.status === "ACKNOWLEDGED" ? (
                         <button
                           type="button"
-                          disabled={triageSubmitting}
+                          disabled={triageSubmitting || isDemoMode()}
                           onClick={() => handleStatusTransition("RESOLVED")}
-                          className="inline-flex items-center gap-1.5 rounded border border-[#22C55E]/40 bg-[#0F291E] px-3 py-1.5 text-xs font-semibold text-[#4ADE80] transition hover:bg-[#163829] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded border border-[#22C55E]/40 bg-[#0F291E] px-3 py-1.5 text-xs font-semibold text-[#4ADE80] transition hover:bg-[#163829] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                           {triageSubmitting ? "Updating..." : "Resolve"}
@@ -927,11 +934,11 @@ export default function ThreatAlertsPage() {
                         id="analyst-feedback-note"
                         rows={2}
                         maxLength={MAX_FEEDBACK_NOTE_LENGTH}
-                        disabled={feedbackSubmitting}
+                        disabled={feedbackSubmitting || isDemoMode()}
                         value={feedbackNoteInput}
                         onChange={(e) => setFeedbackNoteInput(e.target.value)}
                         placeholder="Add optional context (e.g., expected CDN traffic)..."
-                        className="w-full rounded-md border border-[#2A3346] bg-[#080E1D] p-2 text-xs text-[#DDE2F8] placeholder-[#88929B] transition focus:border-[#0EA5E9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] disabled:opacity-60"
+                        className="w-full rounded-md border border-[#2A3346] bg-[#080E1D] p-2 text-xs text-[#DDE2F8] placeholder-[#88929B] transition focus:border-[#0EA5E9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] disabled:cursor-not-allowed disabled:opacity-60"
                       />
                     </div>
 
@@ -944,11 +951,11 @@ export default function ThreatAlertsPage() {
                           <button
                             key={option.value}
                             type="button"
-                            disabled={feedbackSubmitting}
+                            disabled={feedbackSubmitting || isDemoMode()}
                             aria-pressed={isActive}
                             aria-label={`Set analyst feedback to ${option.label}`}
                             onClick={() => handleFeedbackSubmit(option.value)}
-                            className={`rounded border px-2.5 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] disabled:opacity-50 ${
+                            className={`rounded border px-2.5 py-1.5 text-[11px] font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0EA5E9] disabled:cursor-not-allowed disabled:opacity-50 ${
                               isActive
                                 ? "border-[#0EA5E9] bg-[#0EA5E9]/20 text-[#DDE2F8]"
                                 : "border-[#2A3346] bg-[#191F2F] text-[#BEC8D2] hover:bg-[#242A3A] hover:text-[#DDE2F8]"

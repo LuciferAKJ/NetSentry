@@ -202,6 +202,28 @@ NetSentry/
 - [Testing & Live Smoke-Test Guide](docs/TESTING.md)
 - In-app **Privacy & FAQs** page (`/privacy` in the React dashboard)
 
+---
+
+## Hosted Demo (Option B)
+
+NetSentry also includes a static, read-only **Hosted Demo** build (`vite build --mode demo`) designed for public static hosting (such as Cloudflare Pages) without requiring a Flask backend, local packet capture, Npcap, or SQLite.
+
+- **Synthetic Data Only:** All traffic charts, flows, alerts, and incidents in demo mode are served from an in-memory deterministic synthetic dataset (`frontend/src/demo/data/demoDataset.js`) via `frontend/src/services/demoApi.js`. It does **not** capture or inspect any visitor's live network traffic.
+- **Read-Only Limitations:** Live monitoring start/stop, interface selection, alert status mutations, and database writes are disabled in demo mode.
+- **Local Build & Preview:**
+  ```powershell
+  npm --prefix frontend ci
+  npm --prefix frontend run build:demo
+  npm --prefix frontend run preview:demo
+  ```
+- **Cloudflare Pages Configuration:**
+  - **Root directory:** `frontend`
+  - **Build command:** `npm ci && npm run build:demo`
+  - **Build output directory:** `dist-demo`
+  - Includes `frontend/public/assets/404.html` (without a top-level `404.html`) so SPA client-side routes fall back to `index.html` while missing static assets return HTTP 404.
+- **Local vs. Hosted Difference:** The local Windows application runs Flask + Scapy/Npcap + SQLite on `127.0.0.1` for live metadata capture; the hosted demo runs purely in the browser against static synthetic fixtures.
+- **Third-Party Font Requests:** The frontend loads `Instrument Sans`, `Red Hat Text`, and `Spline Sans Mono` from Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`), which sends standard browser font requests to Google when loaded online. No analytics or tracking scripts are included.
+
 ```powershell
 .\.venv\Scripts\python.exe main.py --doctor
 .\.venv\Scripts\python.exe -m unittest discover -s tests -q

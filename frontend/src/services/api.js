@@ -1,4 +1,33 @@
+import {
+  demoFetchAlertDetail,
+  demoFetchAlerts,
+  demoFetchFlows,
+  demoFetchHealth,
+  demoFetchIncidentDetail,
+  demoFetchIncidents,
+  demoFetchInterfaces,
+  demoFetchStatus,
+  demoFetchTrafficProtocols,
+  demoFetchTrafficSummary,
+} from "./demoApi.js";
+
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || "/api";
+
+export function isDemoMode() {
+  if (typeof globalThis !== "undefined" && globalThis.__NETSENTRY_DEMO_MODE__ === true) {
+    return true;
+  }
+  return import.meta.env?.VITE_DEMO_MODE === "true";
+}
+
+function demoReadOnlyError(operation = "This operation") {
+  return Promise.reject(
+    new ApiError(`${operation} is unavailable in read-only demo mode.`, {
+      status: 403,
+      code: "DEMO_READ_ONLY",
+    })
+  );
+}
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code = "NETWORK_ERROR" } = {}) {
@@ -82,18 +111,22 @@ async function request(path, { method = "GET", body, signal, timeoutMs = 10000 }
 }
 
 export function fetchHealth(signal) {
+  if (isDemoMode()) return demoFetchHealth();
   return request("/health", { signal });
 }
 
 export function fetchStatus(signal) {
+  if (isDemoMode()) return demoFetchStatus();
   return request("/status", { signal });
 }
 
 export function fetchInterfaces(signal) {
+  if (isDemoMode()) return demoFetchInterfaces();
   return request("/interfaces", { signal });
 }
 
 export function startMonitoring(interfaceName, signal) {
+  if (isDemoMode()) return demoReadOnlyError("Starting monitoring");
   const body = interfaceName ? { interface: interfaceName } : {};
   return request("/monitoring/start", {
     method: "POST",
@@ -104,6 +137,7 @@ export function startMonitoring(interfaceName, signal) {
 }
 
 export function stopMonitoring(signal) {
+  if (isDemoMode()) return demoReadOnlyError("Stopping monitoring");
   return request("/monitoring/stop", {
     method: "POST",
     signal,
@@ -112,6 +146,7 @@ export function stopMonitoring(signal) {
 }
 
 export function fetchTrafficSummary(windowSeconds, signal) {
+  if (isDemoMode()) return demoFetchTrafficSummary();
   const query =
     windowSeconds !== undefined && windowSeconds !== null
       ? `?window_seconds=${encodeURIComponent(windowSeconds)}`
@@ -120,6 +155,7 @@ export function fetchTrafficSummary(windowSeconds, signal) {
 }
 
 export function fetchTrafficProtocols(signal) {
+  if (isDemoMode()) return demoFetchTrafficProtocols();
   return request("/traffic/protocols", { signal });
 }
 
@@ -135,6 +171,17 @@ export function fetchFlows(
   } = {},
   signal
 ) {
+  if (isDemoMode()) {
+    return demoFetchFlows({
+      scope,
+      protocol,
+      sourceIp,
+      destinationIp,
+      limit,
+      offset,
+      includeFeatures,
+    });
+  }
   const suffix =
     scope === "active"
       ? "/flows/active"
@@ -158,6 +205,9 @@ export function fetchAlerts(
   { severity = "", status = "", sourceIp = "", feedback = "", limit = 50, offset = 0 } = {},
   signal
 ) {
+  if (isDemoMode()) {
+    return demoFetchAlerts({ severity, status, sourceIp, feedback, limit, offset });
+  }
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
@@ -170,10 +220,12 @@ export function fetchAlerts(
 }
 
 export function fetchAlertDetail(alertId, signal) {
+  if (isDemoMode()) return demoFetchAlertDetail(alertId);
   return request(`/alerts/${encodeURIComponent(alertId)}`, { signal });
 }
 
 export function updateAlertStatus(alertId, status, signal) {
+  if (isDemoMode()) return demoReadOnlyError("Updating alert status");
   return request(`/alerts/${encodeURIComponent(alertId)}/status`, {
     method: "PATCH",
     body: { status },
@@ -182,6 +234,7 @@ export function updateAlertStatus(alertId, status, signal) {
 }
 
 export function updateAlertFeedback(alertId, feedback, note, signal) {
+  if (isDemoMode()) return demoReadOnlyError("Updating alert feedback");
   const body = note !== undefined ? { feedback, note } : { feedback };
   return request(`/alerts/${encodeURIComponent(alertId)}/feedback`, {
     method: "PATCH",
@@ -201,6 +254,16 @@ export function fetchIncidents(
   } = {},
   signal
 ) {
+  if (isDemoMode()) {
+    return demoFetchIncidents({
+      severity,
+      status,
+      confidence,
+      search,
+      limit,
+      offset,
+    });
+  }
   const params = new URLSearchParams({
     limit: String(limit),
     offset: String(offset),
@@ -213,10 +276,12 @@ export function fetchIncidents(
 }
 
 export function fetchIncidentDetail(incidentId, signal) {
+  if (isDemoMode()) return demoFetchIncidentDetail(incidentId);
   return request(`/incidents/${encodeURIComponent(incidentId)}`, { signal });
 }
 
 export function updateIncidentStatus(incidentId, status, signal) {
+  if (isDemoMode()) return demoReadOnlyError("Updating incident status");
   return request(`/incidents/${encodeURIComponent(incidentId)}/status`, {
     method: "PATCH",
     body: { status },
