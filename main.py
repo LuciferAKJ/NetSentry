@@ -4,11 +4,13 @@ import argparse
 import json
 import logging
 import sys
-from typing import Optional
+from pathlib import Path
+from typing import Optional, Union
 
 from flask import Flask
 
 from netsentry.dashboard.app import create_app
+from netsentry.dashboard.server import serve_application
 from netsentry.evaluation.annotation_workflow import run_interactive_annotation_workflow
 from netsentry.evaluation.flow_annotations import FlowAnnotationValidationError
 from netsentry.evaluation.replay import replay_metadata_jsonl, replay_pcap, write_replay_report_json
@@ -51,9 +53,11 @@ def _parse_port(raw_value: str) -> int:
     return port
 
 
-def create_netsentry_app() -> Flask:
+def create_netsentry_app(
+    db_path: Optional[Union[str, Path]] = None,
+) -> Flask:
     """Initialize the NetSentry Flask application without starting capture."""
-    return create_app()
+    return create_app(db_path=db_path)
 
 
 def _print_replay_summary(report) -> None:
@@ -176,6 +180,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         "--serve",
         action="store_true",
         help="Start the local Flask REST API server on 127.0.0.1:5000.",
+    )
+    parser.add_argument(
+        "--open-browser",
+        action="store_true",
+        help="Open the local NetSentry dashboard in the default browser after --serve starts.",
     )
     parser.add_argument(
         "--port",
@@ -606,6 +615,13 @@ def main(argv: Optional[list[str]] = None) -> int:
                 return 1
         return 0 if report.success else 1
 
+    if args.open_browser and not args.serve:
+        print(
+            "Error: --open-browser requires --serve.",
+            file=sys.stderr,
+        )
+        return 2
+
     if args.serve and args.profile_memory:
         print(
             "Error: --profile-memory cannot be combined with --serve.",
@@ -617,8 +633,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         "NetSentry - Intelligent Network Intrusion Detection and Traffic Monitoring System"
     )
     try:
-        app = create_netsentry_app()
-    except (ValueError, DatabaseError) as exc:
+        app = create_netsentry_app(db_path=args.db_path)
+    except (ValueError, DatabaseError, RuntimeError) as exc:
         logger.error("NetSentry startup failed: %s", exc)
         print(f"Startup error: {exc}", file=sys.stderr)
         return 1
@@ -626,7 +642,17 @@ def main(argv: Optional[list[str]] = None) -> int:
     print("Application initialized successfully.")
 
     if args.serve:
-        app.run(host="127.0.0.1", port=args.port, debug=False)
+        try:
+            serve_application(
+                app,
+                host="127.0.0.1",
+                port=args.port,
+                open_browser=args.open_browser,
+            )
+        except (RuntimeError, ValueError, OSError) as exc:
+            logger.error("NetSentry server failed: %s", exc)
+            print(f"Server error: {exc}", file=sys.stderr)
+            return 1
     return 0
 
 

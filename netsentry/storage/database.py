@@ -12,9 +12,10 @@ import sqlite3
 import time
 from typing import Iterator, Optional, Union
 
+from netsentry.utils.app_paths import PROJECT_ROOT, resolve_db_path
+
 logger = logging.getLogger(__name__)
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "netsentry.db"
 
 SCHEMA_VERSION = 6
@@ -200,21 +201,7 @@ class DatabaseManager:
         if busy_timeout_ms < 0:
             raise ValueError("busy_timeout_ms must be a non-negative integer.")
 
-        if db_path is not None:
-            if not isinstance(db_path, (str, Path)):
-                raise TypeError("db_path must be a string, Path, or None.")
-            raw_str = str(db_path).strip()
-            if not raw_str:
-                raise ValueError("db_path cannot be empty.")
-            if raw_str.lower() == ":memory:":
-                raise ValueError(
-                    "In-memory ':memory:' databases are not supported because "
-                    "each operation opens an independent connection. Use a "
-                    "temporary file-backed database for tests."
-                )
-            self.db_path = Path(raw_str).resolve()
-        else:
-            self.db_path = DEFAULT_DB_PATH
+        self.db_path = resolve_db_path(db_path)
 
         self.busy_timeout_ms = busy_timeout_ms
 

@@ -20,10 +20,13 @@ class TestCliAndStartupHardening(unittest.TestCase):
             with patch.object(
                 netsentry_main, "create_netsentry_app", return_value=fake_app
             ):
-                rc = netsentry_main.main(["--serve", "--port", valid_port])
+                with patch.object(
+                    netsentry_main, "serve_application"
+                ) as mock_serve:
+                    rc = netsentry_main.main(["--serve", "--port", valid_port])
             self.assertEqual(rc, 0)
-            fake_app.run.assert_called_once_with(
-                host="127.0.0.1", port=int(valid_port), debug=False
+            mock_serve.assert_called_once_with(
+                fake_app, host="127.0.0.1", port=int(valid_port), open_browser=False
             )
 
     def test_invalid_ports_rejected_with_nonzero_exit(self) -> None:

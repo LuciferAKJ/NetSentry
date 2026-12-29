@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any, Optional, Union
 
-from flask import Flask, jsonify
+from flask import Flask, abort, jsonify, send_from_directory
 
 from netsentry.capture.metadata_recorder import MetadataRecordingConfig
 from netsentry.dashboard.monitoring_controller import MonitoringController
@@ -19,6 +19,46 @@ from netsentry.storage import (
     RetentionManager,
     SessionRepository,
 )
+from netsentry.utils.app_paths import resolve_frontend_dist_dir
+
+_ASSET_FILE_EXTENSIONS = frozenset(
+    {
+        ".js",
+        ".mjs",
+        ".css",
+        ".map",
+        ".svg",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".ico",
+        ".woff",
+        ".woff2",
+        ".ttf",
+        ".eot",
+        ".txt",
+        ".json",
+    }
+)
+
+
+def _resolve_safe_dist_asset(dist_root: Path, subpath: str) -> Optional[Path]:
+    """Return a resolved file inside ``dist_root`` or ``None`` if unsafe/missing."""
+    if not subpath or "\\" in subpath or "\x00" in subpath:
+        return None
+    parts = subpath.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        return None
+    try:
+        candidate = (dist_root / subpath).resolve()
+    except OSError:
+        return None
+    if not candidate.is_relative_to(dist_root):
+        return None
+    if not candidate.is_file():
+        return None
+    return candidate
 
 
 def create_app(
@@ -33,12 +73,15 @@ def create_app(
     (unless a pre-built ``controller`` is injected) without starting live
     packet capture.
     """
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder=None)
     app.json.sort_keys = False
     app.config["DEBUG"] = False
 
     if config:
         app.config.update(config)
+
+    frontend_dist = resolve_frontend_dist_dir(app.config.get("FRONTEND_DIST_DIR"))
+    app.extensions["frontend_dist_dir"] = frontend_dist
 
     if controller is None:
         target_db = db_path or app.config.get("DB_PATH")
@@ -90,6 +133,37 @@ def create_app(
 
     app.extensions["monitoring_controller"] = controller
     app.register_blueprint(api_bp)
+
+    @app.get("/")
+    def serve_frontend_index():
+        dist_root = Path(app.extensions["frontend_dist_dir"]).resolve()
+        if not (dist_root / "index.html").is_file():
+            abort(404)
+        return send_from_directory(dist_root, "index.html")
+
+    @app.get("/<path:subpath>")
+    def serve_frontend_or_spa(subpath: str):
+        if subpath == "api" or subpath.startswith("api/"):
+            abort(404)
+        dist_root = Path(app.extensions["frontend_dist_dir"]).resolve()
+        if not (dist_root / "index.html").is_file():
+            abort(404)
+
+        asset = _resolve_safe_dist_asset(dist_root, subpath)
+        if asset is not None:
+            rel_posix = asset.relative_to(dist_root).as_posix()
+            return send_from_directory(dist_root, rel_posix)
+
+        last_segment = subpath.rsplit("/", 1)[-1]
+        suffix = Path(last_segment).suffix.lower()
+        if (
+            subpath.startswith("assets/")
+            or ".." in subpath.split("/")
+            or suffix in _ASSET_FILE_EXTENSIONS
+        ):
+            abort(404)
+
+        return send_from_directory(dist_root, "index.html")
 
     @app.errorhandler(404)
     def handle_not_found(_exc: Exception):

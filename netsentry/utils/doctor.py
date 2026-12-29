@@ -17,6 +17,7 @@ from typing import Any, Optional, Union
 from netsentry.capture.metadata_recorder import MetadataRecordingConfig
 from netsentry.dashboard.monitoring_controller import resolve_drain_timeout_from_env
 from netsentry.storage.maintenance import _resolve_db_path, inspect_database_health
+from netsentry.utils.app_paths import is_frozen, resolve_frontend_dist_dir
 
 REQUIRED_PACKAGES: tuple[tuple[str, str], ...] = (
     ("scapy", "scapy"),
@@ -73,40 +74,77 @@ def _check_dependencies() -> dict[str, Any]:
     }
 
 
+def _has_admin_privileges() -> Optional[bool]:
+    """Return True/False on Windows for elevation status, or None if unknown."""
+    if platform.system() != "Windows":
+        return None
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return None
+
+
 def _check_capture_prerequisites() -> dict[str, Any]:
     if importlib.util.find_spec("scapy") is None:
         return {
             "name": "capture_prerequisites",
             "status": "WARN",
-            "detail": "Scapy is unavailable; live capture disabled (offline tools unaffected).",
+            "detail": "Scapy is unavailable; live capture disabled (offline replay and dashboard viewing unaffected).",
+            "npcap_available": False,
+            "admin_privileges": _has_admin_privileges(),
+            "offline_available": True,
         }
     if platform.system() == "Windows":
         npcap_dir = Path(r"C:\Windows\System32\Npcap")
+        is_admin = _has_admin_privileges()
         if not npcap_dir.exists():
             return {
                 "name": "capture_prerequisites",
                 "status": "WARN",
-                "detail": "Npcap runtime directory not detected; live capture requires Npcap with WinPcap API-compatible mode.",
+                "detail": "Npcap runtime not detected; live capture requires external Npcap installation (WinPcap API-compatible mode). Offline replay and historical DB viewing remain available.",
+                "npcap_available": False,
+                "admin_privileges": is_admin,
+                "offline_available": True,
             }
         try:
             from scapy.arch.windows import get_windows_if_list  # type: ignore
 
             ifaces = get_windows_if_list()
+            if is_admin is False:
+                return {
+                    "name": "capture_prerequisites",
+                    "status": "WARN",
+                    "detail": f"Npcap detected ({len(ifaces)} interface(s)), but process is not elevated; live capture may require Administrator privileges while offline replay and historical viewing remain available.",
+                    "npcap_available": True,
+                    "admin_privileges": False,
+                    "offline_available": True,
+                }
             return {
                 "name": "capture_prerequisites",
                 "status": "PASS",
                 "detail": f"Npcap detected; {len(ifaces)} Windows interface(s) enumerated (capture not started).",
+                "npcap_available": True,
+                "admin_privileges": is_admin,
+                "offline_available": True,
             }
         except Exception as exc:
             return {
                 "name": "capture_prerequisites",
                 "status": "WARN",
-                "detail": f"Npcap directory present, interface enumeration warning: {exc}",
+                "detail": f"Npcap directory present, interface enumeration warning: {exc} (offline tools remain available).",
+                "npcap_available": True,
+                "admin_privileges": is_admin,
+                "offline_available": True,
             }
     return {
         "name": "capture_prerequisites",
         "status": "PASS",
         "detail": f"Scapy available on {platform.system()} (capture requires appropriate OS privileges).",
+        "npcap_available": None,
+        "admin_privileges": None,
+        "offline_available": True,
     }
 
 
@@ -184,6 +222,23 @@ def _check_ml_status(repo_root: Path) -> dict[str, Any]:
 
 
 def _check_frontend(repo_root: Path) -> dict[str, Any]:
+    if is_frozen():
+        dist_dir = resolve_frontend_dist_dir()
+        dist_index = dist_dir / "index.html"
+        if dist_index.is_file():
+            return {
+                "name": "frontend",
+                "status": "PASS",
+                "detail": f"Packaged frontend build present ({dist_dir}).",
+                "dist_built": True,
+            }
+        return {
+            "name": "frontend",
+            "status": "WARN",
+            "detail": f"Packaged frontend build not found at {dist_dir}; API/CLI remain available.",
+            "dist_built": False,
+        }
+
     pkg_json = repo_root / "frontend" / "package.json"
     if not pkg_json.exists():
         return {

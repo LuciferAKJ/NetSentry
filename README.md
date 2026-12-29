@@ -43,7 +43,7 @@ Offline PCAP replay (`main.py --replay`) feeds extracted header metadata through
 
 ## Technology Stack
 
-- **Backend (pinned in `requirements.txt`):** Python 3.13, Scapy `2.8.0`, Flask `3.1.3`, Pandas `3.1.2`, NumPy `2.5.5`, Scikit-learn `1.9.1`, Matplotlib `3.11.2`, Joblib `1.6.0`, SQLite (`sqlite3` WAL).
+- **Backend (pinned in `requirements.txt`):** Python 3.13, Scapy `2.8.0`, Flask `3.1.3`, Waitress `3.0.2`, Pandas `3.1.2`, NumPy `2.5.5`, Scikit-learn `1.9.1`, Matplotlib `3.11.2`, Joblib `1.6.0`, SQLite (`sqlite3` WAL).
 - **Frontend (`frontend/package.json` vs. `frontend/package-lock.json`):**
 
 | Package | Kind | Declared (`package.json`) | Resolved (`package-lock.json`) |
@@ -201,6 +201,18 @@ NetSentry/
 - [ML Evaluation Report](docs/ML_EVALUATION.md)
 - [Testing & Live Smoke-Test Guide](docs/TESTING.md)
 - In-app **Privacy & FAQs** page (`/privacy` in the React dashboard)
+
+---
+
+## Windows Distribution (Installer & Portable ZIP)
+
+NetSentry can be packaged as a standalone Windows 11 x64 `--onedir` distribution (`NetSentry-1.0.0-win64-setup.exe` or `NetSentry-1.0.0-win64-portable.zip`) serving the compiled React SPA through Waitress (`127.0.0.1:5000`).
+
+- **End-User vs. Developer Prerequisites:** End users running the installer or portable ZIP do **not** need Python or Node.js installed. Developers building from source require Python 3.13, `requirements.txt`, `packaging/windows/requirements-build.txt` (`pyinstaller==6.22.3`), Node.js 24, and optionally Inno Setup 7.1.1.
+- **Npcap (External Prerequisite):** Npcap is **not** bundled. Live packet capture requires [Npcap](https://npcap.com/) (WinPcap API-compatible mode) and typically Administrator privileges; offline replay, historical DB viewing, and `--doctor` work without Npcap.
+- **Storage & Uninstall Retention:** Frozen Windows builds store `netsentry.db` and optional metadata recordings under `%LOCALAPPDATA%\NetSentry` (overridable via `NETSENTRY_DATA_DIR` / `NETSENTRY_DB_PATH`). Uninstalling removes only `{app}` and Start Menu/Desktop shortcuts; user data in `%LOCALAPPDATA%\NetSentry` is retained.
+- **ML Bundle:** Disabled by default (`ml_enabled=False`) and omitted from binary and source distributions.
+- **Reproducing Windows Builds:** See [packaging/windows/README.md](packaging/windows/README.md) (`build_windows.ps1` and `package_release.ps1 -CompileInstaller`). Third-party notices and license terms (including `GPL-2.0-only`, `ZPL-2.1` for Waitress, `CC BY 4.0` for Unslop, and Inno Setup non-commercial terms) are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 

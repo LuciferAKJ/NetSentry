@@ -37,6 +37,13 @@ jobs:
       - name: Run Python test suite
         run: python -m unittest discover -s tests -q
 
+      - name: Validate Windows packaging source
+        shell: pwsh
+        run: |
+          python -m unittest tests.test_packaging_windows tests.test_app_paths tests.test_server_serving -q
+          $iss = Get-Content -Raw packaging/windows/NetSentry.iss
+          if ($iss -match 'Users\\adity') { throw 'Hardcoded user path found in NetSentry.iss' }
+
   frontend:
     name: Frontend (Ubuntu)
     runs-on: ubuntu-latest

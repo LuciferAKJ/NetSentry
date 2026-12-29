@@ -28,6 +28,7 @@ from netsentry.capture.metadata_schema import (
     MetadataValidationError,
     serialize_metadata_event,
 )
+from netsentry.utils.app_paths import is_frozen, resolve_recording_dir
 
 logger = logging.getLogger(__name__)
 
@@ -130,11 +131,15 @@ class MetadataRecordingConfig:
             name="NETSENTRY_METADATA_RECORDING_ENABLED",
         )
         raw_dir = os.environ.get("NETSENTRY_METADATA_RECORDING_DIR")
-        output_dir = (
-            Path(raw_dir.strip())
-            if raw_dir is not None and raw_dir.strip()
-            else DEFAULT_RECORDING_DIR
-        )
+        raw_data_dir = os.environ.get("NETSENTRY_DATA_DIR")
+        has_rec_override = raw_dir is not None and bool(raw_dir.strip())
+        has_data_override = raw_data_dir is not None and bool(raw_data_dir.strip())
+        if has_rec_override or has_data_override or is_frozen():
+            output_dir = resolve_recording_dir(
+                raw_dir.strip() if has_rec_override else None
+            )
+        else:
+            output_dir = DEFAULT_RECORDING_DIR
         queue_capacity = _parse_env_int(
             os.environ.get("NETSENTRY_METADATA_RECORDING_QUEUE_CAPACITY"),
             default=DEFAULT_RECORDER_QUEUE_CAPACITY,

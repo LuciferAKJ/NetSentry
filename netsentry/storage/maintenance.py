@@ -26,6 +26,7 @@ from netsentry.storage.database import (
     DatabaseError,
     DatabaseManager,
 )
+from netsentry.utils.app_paths import resolve_db_path
 from netsentry.storage.incident_repository import (
     MAX_INCIDENT_LIMIT,
     IncidentRepository,
@@ -81,16 +82,7 @@ def _utc_now_iso() -> str:
 
 
 def _resolve_db_path(db_path: Optional[Union[str, Path]] = None) -> Path:
-    if db_path is None:
-        return DEFAULT_DB_PATH
-    if not isinstance(db_path, (str, Path)):
-        raise TypeError("db_path must be a string, Path, or None.")
-    raw = str(db_path).strip()
-    if not raw:
-        raise ValueError("db_path cannot be empty.")
-    if raw.lower() == ":memory:":
-        raise ValueError("In-memory ':memory:' databases are not supported.")
-    return Path(raw).resolve()
+    return resolve_db_path(db_path)
 
 
 def _validate_output_path(output_path: Union[str, Path]) -> Path:

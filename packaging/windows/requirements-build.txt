@@ -1,0 +1,2 @@
+# Build-time dependencies for Windows PyInstaller packaging (not runtime dependencies)
+pyinstaller==6.22.3
