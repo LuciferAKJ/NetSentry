@@ -19,15 +19,19 @@ from netsentry.dashboard.monitoring_controller import resolve_drain_timeout_from
 from netsentry.storage.maintenance import _resolve_db_path, inspect_database_health
 from netsentry.utils.app_paths import is_frozen, resolve_frontend_dist_dir
 
-REQUIRED_PACKAGES: tuple[tuple[str, str], ...] = (
+CORE_REQUIRED_PACKAGES: tuple[tuple[str, str], ...] = (
     ("scapy", "scapy"),
     ("Flask", "flask"),
+    ("waitress", "waitress"),
+)
+OPTIONAL_ML_PACKAGES: tuple[tuple[str, str], ...] = (
     ("pandas", "pandas"),
     ("numpy", "numpy"),
     ("scikit-learn", "sklearn"),
     ("matplotlib", "matplotlib"),
     ("joblib", "joblib"),
 )
+REQUIRED_PACKAGES: tuple[tuple[str, str], ...] = CORE_REQUIRED_PACKAGES
 
 
 def _check_python_version() -> dict[str, Any]:
@@ -49,7 +53,7 @@ def _check_python_version() -> dict[str, Any]:
 def _check_dependencies() -> dict[str, Any]:
     missing: list[str] = []
     present: dict[str, str] = {}
-    for dist_name, import_name in REQUIRED_PACKAGES:
+    for dist_name, import_name in CORE_REQUIRED_PACKAGES:
         if importlib.util.find_spec(import_name) is None:
             missing.append(dist_name)
             continue
@@ -57,20 +61,41 @@ def _check_dependencies() -> dict[str, Any]:
             present[dist_name] = importlib.metadata.version(dist_name)
         except importlib.metadata.PackageNotFoundError:
             present[dist_name] = "installed"
+
+    optional_present: dict[str, str] = {}
+    optional_missing: list[str] = []
+    for dist_name, import_name in OPTIONAL_ML_PACKAGES:
+        if importlib.util.find_spec(import_name) is None:
+            optional_missing.append(dist_name)
+            continue
+        try:
+            optional_present[dist_name] = importlib.metadata.version(dist_name)
+        except importlib.metadata.PackageNotFoundError:
+            optional_present[dist_name] = "installed"
+
     if missing:
         return {
             "name": "python_dependencies",
             "status": "FAIL",
-            "detail": f"Missing required packages: {', '.join(missing)}",
+            "detail": f"Missing required core packages: {', '.join(missing)}",
             "missing": missing,
             "installed": present,
+            "optional_ml_installed": optional_present,
+            "optional_ml_missing": optional_missing,
         }
+    opt_note = (
+        "all optional ML packages present"
+        if not optional_missing
+        else f"optional ML packages absent ({', '.join(optional_missing)})"
+    )
     return {
         "name": "python_dependencies",
         "status": "PASS",
-        "detail": f"All {len(REQUIRED_PACKAGES)} required packages installed",
+        "detail": f"Core packages present ({', '.join(f'{k}=={v}' for k, v in present.items())}); {opt_note}.",
         "missing": [],
         "installed": present,
+        "optional_ml_installed": optional_present,
+        "optional_ml_missing": optional_missing,
     }
 
 
@@ -214,10 +239,30 @@ def _check_configuration() -> dict[str, Any]:
 def _check_ml_status(repo_root: Path) -> dict[str, Any]:
     bundle_path = repo_root / "models" / "netsentry_ml_v1.joblib"
     bundle_note = "present (frozen)" if bundle_path.exists() else "absent"
+    missing_ml = [
+        dist_name
+        for dist_name, import_name in OPTIONAL_ML_PACKAGES
+        if importlib.util.find_spec(import_name) is None
+    ]
+    runtime_note = (
+        "ML development dependencies installed"
+        if not missing_ml
+        else f"optional ML dependencies not bundled ({', '.join(missing_ml)})"
+    )
+    if missing_ml:
+        return {
+            "name": "production_ml",
+            "status": "PASS",
+            "detail": f"Optional ML unavailable ({runtime_note}; v1 bundle {bundle_note}; rule-based detection active; R2 closed).",
+            "ml_runtime_available": False,
+            "ml_capability_state": "unavailable_optional_deps_not_bundled",
+        }
     return {
         "name": "production_ml",
         "status": "PASS",
-        "detail": f"Production ML disabled by default (rule-based detection active; v1 bundle {bundle_note}; R2 closed).",
+        "detail": f"Production ML disabled by default (rule-based detection active; v1 bundle {bundle_note}; {runtime_note}; R2 closed).",
+        "ml_runtime_available": True,
+        "ml_capability_state": "available_disabled",
     }
 
 
@@ -271,6 +316,84 @@ def _check_frontend(repo_root: Path) -> dict[str, Any]:
     }
 
 
+def _check_windows_vc_runtime() -> dict[str, Any]:
+    if platform.system() != "Windows":
+        return {
+            "name": "windows_vc_runtime",
+            "status": "PASS",
+            "detail": f"Windows Visual C++ runtime check skipped on {platform.system()}.",
+            "runtime_detected": None,
+        }
+    try:
+        import os
+        import winreg
+
+        key_path = r"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"
+        with winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE,
+            key_path,
+            0,
+            winreg.KEY_READ | winreg.KEY_WOW64_64KEY,
+        ) as key:
+            installed, _ = winreg.QueryValueEx(key, "Installed")
+            major, _ = winreg.QueryValueEx(key, "Major")
+            minor, _ = winreg.QueryValueEx(key, "Minor")
+            bld, _ = winreg.QueryValueEx(key, "Bld")
+    except FileNotFoundError:
+        return {
+            "name": "windows_vc_runtime",
+            "status": "WARN",
+            "detail": (
+                "Microsoft Visual C++ v14 x64 Redistributable not detected in registry. "
+                "Install from https://aka.ms/vc14/vc_redist.x64.exe."
+            ),
+            "runtime_detected": False,
+        }
+    except OSError as exc:
+        return {
+            "name": "windows_vc_runtime",
+            "status": "WARN",
+            "detail": f"Unable to determine Microsoft Visual C++ x64 runtime status: {exc}",
+            "runtime_detected": None,
+        }
+
+    version_str = f"{major}.{minor}.{bld}"
+    if int(installed) != 1 or int(major) != 14 or (int(minor), int(bld)) < (36, 32532):
+        return {
+            "name": "windows_vc_runtime",
+            "status": "WARN",
+            "detail": (
+                f"Microsoft Visual C++ x64 runtime {version_str} is insufficient (>= 14.36.32532 required). "
+                "Install latest from https://aka.ms/vc14/vc_redist.x64.exe."
+            ),
+            "runtime_detected": False,
+            "version": version_str,
+        }
+
+    sys_dir = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+    required_dlls = ("vcruntime140.dll", "vcruntime140_1.dll")
+    missing_dlls = [dll for dll in required_dlls if not (sys_dir / dll).is_file()]
+    if missing_dlls:
+        return {
+            "name": "windows_vc_runtime",
+            "status": "WARN",
+            "detail": (
+                f"Registry reports VC++ x64 {version_str}, but System32 is missing: {', '.join(missing_dlls)}. "
+                "Repair/install from https://aka.ms/vc14/vc_redist.x64.exe."
+            ),
+            "runtime_detected": False,
+            "version": version_str,
+        }
+
+    return {
+        "name": "windows_vc_runtime",
+        "status": "PASS",
+        "detail": f"Microsoft Visual C++ v14 x64 Redistributable detected ({version_str}).",
+        "runtime_detected": True,
+        "version": version_str,
+    }
+
+
 def run_doctor(
     *,
     db_path: Optional[Union[str, Path]] = None,
@@ -281,6 +404,7 @@ def run_doctor(
     checks = [
         _check_python_version(),
         _check_dependencies(),
+        _check_windows_vc_runtime(),
         _check_capture_prerequisites(),
         _check_database(db_path=db_path),
         _check_configuration(),

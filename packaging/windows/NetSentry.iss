@@ -30,6 +30,8 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
 OutputBaseFilename=NetSentry-{#MyAppVersion}-win64-setup
 Compression=lzma2
@@ -62,3 +64,51 @@ Filename: "{app}\{#MyAppExeName}"; Parameters: "--serve --open-browser"; Descrip
 ; NOTE: Uninstallation removes only installed application files under {app} and shortcuts.
 ; User databases, metadata recordings, and logs under %LOCALAPPDATA%\NetSentry are intentionally
 ; retained and must be deleted manually if desired.
+
+[Code]
+function HasValidVCRuntimeX64(): Boolean;
+var
+  Installed, Major, Minor, Bld: Cardinal;
+  SysDir: String;
+begin
+  Result := False;
+  if not RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', Installed) then
+    Exit;
+  if Installed <> 1 then
+    Exit;
+  if not RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Major', Major) then
+    Exit;
+  if not RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Minor', Minor) then
+    Exit;
+  if not RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Bld', Bld) then
+    Exit;
+  if (Major <> 14) or ((Minor < 36) or ((Minor = 36) and (Bld < 32532))) then
+    Exit;
+
+  SysDir := ExpandConstant('{sys}');
+  if not FileExists(AddBackslash(SysDir) + 'vcruntime140.dll') then Exit;
+  if not FileExists(AddBackslash(SysDir) + 'vcruntime140_1.dll') then Exit;
+
+  Result := True;
+end;
+
+function InitializeSetup(): Boolean;
+var
+  Msg: String;
+begin
+  if HasValidVCRuntimeX64() then
+  begin
+    Result := True;
+    Exit;
+  end;
+
+  Msg :=
+    'NetSentry requires the Microsoft Visual C++ v14 x64 Redistributable (version 14.36.32532 or newer), ' +
+    'which is not bundled with this installer.' + #13#10 + #13#10 +
+    'Please download and install the official x64 redistributable from Microsoft (may require Administrator privileges), ' +
+    'then run NetSentry Setup again:' + #13#10 + #13#10 +
+    '  https://aka.ms/vc14/vc_redist.x64.exe' + #13#10 +
+    '  https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/';
+  SuppressibleMsgBox(Msg, mbCriticalError, MB_OK, IDOK);
+  Result := False;
+end;

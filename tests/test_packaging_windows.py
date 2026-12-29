@@ -75,7 +75,74 @@ class TestOpenBrowserAndDiagnostics(unittest.TestCase):
         self.assertTrue((pkg_dir / "package_release.ps1").is_file())
         iss_text = (pkg_dir / "NetSentry.iss").read_text(encoding="utf-8")
         self.assertIn("PrivilegesRequired=lowest", iss_text)
+        self.assertIn("ArchitecturesInstallIn64BitMode=x64compatible", iss_text)
+        self.assertIn("HKLM64", iss_text)
+        self.assertIn(r"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64", iss_text)
+        self.assertIn("https://aka.ms/vc14/vc_redist.x64.exe", iss_text)
         self.assertNotIn("[UninstallDelete]", iss_text)
+
+        spec_text = (pkg_dir / "NetSentry.spec").read_text(encoding="utf-8")
+        for dll in ("vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "vcomp140.dll", "ucrtbase.dll"):
+            self.assertIn(dll, spec_text)
+
+    def test_doctor_windows_vc_runtime_states(self) -> None:
+        import sys
+        import types
+        from netsentry.utils.doctor import _check_windows_vc_runtime
+
+        with patch("netsentry.utils.doctor.platform.system", return_value="Windows"):
+            # 1. Missing registry key -> WARN, runtime_detected=False
+            fake_winreg_missing = types.SimpleNamespace(
+                HKEY_LOCAL_MACHINE=1,
+                KEY_READ=1,
+                KEY_WOW64_64KEY=2,
+                OpenKey=lambda *_args, **_kwargs: (_ for _ in ()).throw(FileNotFoundError("missing")),
+            )
+            with patch.dict(sys.modules, {"winreg": fake_winreg_missing}):
+                res_missing = _check_windows_vc_runtime()
+            self.assertEqual(res_missing["status"], "WARN")
+            self.assertFalse(res_missing["runtime_detected"])
+            self.assertIn("vc_redist.x64.exe", res_missing["detail"])
+
+            # 2. Registry error -> WARN, runtime_detected=None (indeterminate)
+            fake_winreg_err = types.SimpleNamespace(
+                HKEY_LOCAL_MACHINE=1,
+                KEY_READ=1,
+                KEY_WOW64_64KEY=2,
+                OpenKey=lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("access denied")),
+            )
+            with patch.dict(sys.modules, {"winreg": fake_winreg_err}):
+                res_err = _check_windows_vc_runtime()
+            self.assertEqual(res_err["status"], "WARN")
+            self.assertIsNone(res_err["runtime_detected"])
+
+            # 3. Valid registry + DLLs present -> PASS, runtime_detected=True
+            class _FakeKey:
+                def __enter__(self):
+                    return self
+                def __exit__(self, *_args):
+                    return False
+
+            vals = {"Installed": (1, 4), "Major": (14, 4), "Minor": (52, 4), "Bld": (37029, 4)}
+            fake_winreg_ok = types.SimpleNamespace(
+                HKEY_LOCAL_MACHINE=1,
+                KEY_READ=1,
+                KEY_WOW64_64KEY=2,
+                OpenKey=lambda *_args, **_kwargs: _FakeKey(),
+                QueryValueEx=lambda _k, name: vals[name],
+            )
+            with tempfile.TemporaryDirectory() as tmp:
+                sys32 = Path(tmp) / "System32"
+                sys32.mkdir()
+                for dll in ("vcruntime140.dll", "vcruntime140_1.dll"):
+                    (sys32 / dll).write_bytes(b"")
+                with patch.dict(sys.modules, {"winreg": fake_winreg_ok}), patch.dict(
+                    "os.environ", {"SystemRoot": tmp}
+                ):
+                    res_ok = _check_windows_vc_runtime()
+            self.assertEqual(res_ok["status"], "PASS")
+            self.assertTrue(res_ok["runtime_detected"])
+            self.assertEqual(res_ok["version"], "14.52.37029")
 
 
 if __name__ == "__main__":

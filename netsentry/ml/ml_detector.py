@@ -4,14 +4,14 @@ Loads a validated joblib model bundle trained on the canonical 11-feature
 schema and evaluates ``FlowRecord`` metadata without accessing packet payloads.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass, replace
+import importlib.util
 import logging
 import math
 from pathlib import Path
-from typing import Any, Optional, Sequence, Union
-
-import numpy as np
-import pandas as pd
+from typing import TYPE_CHECKING, Any, Optional, Sequence, Union
 
 from netsentry.detection.alert_manager import AlertSeverity
 from netsentry.features.feature_extractor import (
@@ -19,11 +19,20 @@ from netsentry.features.feature_extractor import (
     extract_ml_flow_features,
 )
 from netsentry.features.flow_tracker import FlowRecord
-from netsentry.ml.train import load_and_validate_bundle
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 logger = logging.getLogger(__name__)
 
 ML_RULE_ID = "RULE_ML_ANOMALY"
+_ML_RUNTIME_MODULES: tuple[str, ...] = ("sklearn", "joblib", "pandas", "numpy")
+
+
+def is_ml_runtime_available() -> tuple[bool, list[str]]:
+    """Return (available, missing_modules) without eagerly importing ML packages."""
+    missing = [mod for mod in _ML_RUNTIME_MODULES if importlib.util.find_spec(mod) is None]
+    return (len(missing) == 0, missing)
 
 
 @dataclass(frozen=True)
@@ -112,8 +121,17 @@ class MLDetector:
     def _load_bundle(self, path: Path) -> None:
         """Safely load and validate the joblib bundle without crashing."""
         try:
+            from netsentry.ml.train import load_and_validate_bundle
+
             self._bundle = load_and_validate_bundle(path)
             self.load_error = None
+        except ImportError as exc:
+            self._bundle = None
+            self.load_error = (
+                "Optional ML runtime dependencies (scikit-learn/joblib/pandas/numpy) "
+                f"are not installed in this distribution ({exc})."
+            )
+            logger.warning("ML bundle %s unavailable without ML dependencies: %s", path, exc)
         except (FileNotFoundError, ValueError, OSError) as exc:
             self._bundle = None
             self.load_error = str(exc)
@@ -123,6 +141,8 @@ class MLDetector:
         self, features: Union[pd.DataFrame, dict[str, Any], Sequence[float]]
     ) -> pd.DataFrame:
         """Validate and normalize input into a 1-row canonical 11-feature DataFrame."""
+        import pandas as pd
+
         if isinstance(features, pd.DataFrame):
             if len(features) != 1:
                 raise ValueError("Feature DataFrame must contain exactly 1 row.")
@@ -194,6 +214,8 @@ class MLDetector:
         assert active_threshold is not None
 
         try:
+            import numpy as np
+
             probs_raw = self._bundle["model"].predict_proba(feature_df)
             probs_arr = np.asarray(probs_raw, dtype="float64")
             if (

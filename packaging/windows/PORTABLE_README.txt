@@ -27,7 +27,20 @@ Uninstalling NetSentry removes only the installed program files and shortcuts;
 user data under %LOCALAPPDATA%\NetSentry is retained and must be removed
 manually if no longer needed.
 
-3. External Prerequisite: Npcap (Live Capture Only)
+3. External Prerequisite: Microsoft Visual C++ v14 x64 Redistributable (Required)
+---------------------------------------------------------------------------------
+NetSentry does NOT bundle Microsoft Visual C++ runtime DLLs or the Microsoft
+installer. Before running NetSentry.exe, ensure the latest supported
+Microsoft Visual C++ v14 x64 Redistributable is installed:
+
+  Official info: https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/
+  Official x64 : https://aka.ms/vc14/vc_redist.x64.exe
+
+- Installing Microsoft's redistributable may require Administrator privileges.
+- NetSentry itself remains a per-user application and runs locally once the
+  runtime prerequisite is present.
+
+4. External Prerequisite: Npcap (Live Capture Only)
 ---------------------------------------------------
 Npcap is NOT bundled with NetSentry and is NOT installed automatically.
 - Offline replay, historical SQLite viewing, dashboard exploration, and
@@ -36,7 +49,7 @@ Npcap is NOT bundled with NetSentry and is NOT installed automatically.
   with "WinPcap API-compatible mode" enabled, and typically requires running
   NetSentry from an elevated Administrator terminal.
 
-4. Licensing & Third-Party Notices
+5. Licensing & Third-Party Notices
 ----------------------------------
 - NetSentry original application code: GNU General Public License v2.0 only
   (GPL-2.0-only), Copyright (C) 2026 Aditya Kumar Jaiswal.

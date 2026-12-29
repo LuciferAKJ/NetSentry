@@ -15,7 +15,7 @@ if not (FRONTEND_DIST / "index.html").is_file():
 
 block_cipher = None
 
-# Justified hidden imports for dynamic Waitress/Scapy/Sklearn module resolution
+# Justified hidden imports for dynamic Waitress/Scapy module resolution
 HIDDEN_IMPORTS = [
     "waitress",
     "waitress.server",
@@ -25,9 +25,6 @@ HIDDEN_IMPORTS = [
     "scapy.layers.dns",
     "scapy.layers.http",
     "scapy.arch.windows",
-    "sklearn.ensemble._forest",
-    "sklearn.utils._typedefs",
-    "sklearn.neighbors._partition_nodes",
 ]
 
 EXCLUDES = [
@@ -37,6 +34,18 @@ EXCLUDES = [
     "IPython",
     "jupyter",
     "notebook",
+    # Optional ML / scientific stack excluded from core Windows runtime
+    # (ML v1 is disabled by default and omitted; rule-based detection uses stdlib).
+    "sklearn",
+    "scipy",
+    "pandas",
+    "matplotlib",
+    "joblib",
+    "numpy",
+    "PIL",
+    "contourpy",
+    "kiwisolver",
+    "tzdata",
 ]
 
 a = Analysis(
@@ -54,6 +63,24 @@ a = Analysis(
     noarchive=False,
     optimize=0,
 )
+
+# Exclude app-local Microsoft Visual C++ and UCRT runtime DLLs; NetSentry requires
+# the official external Microsoft Visual C++ v14 x64 Redistributable and Windows OS UCRT.
+EXCLUDED_MICROSOFT_RUNTIME_DLLS = {
+    "vcruntime140.dll",
+    "vcruntime140_1.dll",
+    "msvcp140.dll",
+    "msvcp140_1.dll",
+    "msvcp140_2.dll",
+    "vcomp140.dll",
+    "ucrtbase.dll",
+}
+a.binaries = [
+    entry
+    for entry in a.binaries
+    if Path(entry[0]).name.lower() not in EXCLUDED_MICROSOFT_RUNTIME_DLLS
+    and not Path(entry[0]).name.lower().startswith("api-ms-win-")
+]
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 

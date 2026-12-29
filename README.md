@@ -208,7 +208,7 @@ NetSentry/
 
 NetSentry can be packaged as a standalone Windows 11 x64 `--onedir` distribution (`NetSentry-1.0.0-win64-setup.exe` or `NetSentry-1.0.0-win64-portable.zip`) serving the compiled React SPA through Waitress (`127.0.0.1:5000`).
 
-- **End-User vs. Developer Prerequisites:** End users running the installer or portable ZIP do **not** need Python or Node.js installed. Developers building from source require Python 3.13, `requirements.txt`, `packaging/windows/requirements-build.txt` (`pyinstaller==6.22.3`), Node.js 24, and optionally Inno Setup 7.1.1.
+- **End-User vs. Developer Prerequisites:** End users running the installer or portable ZIP do **not** need Python or Node.js installed, but require the **Microsoft Visual C++ v14 x64 Redistributable** ([Microsoft download](https://aka.ms/vc14/vc_redist.x64.exe); installing it may require Administrator privileges). Developers building from source require Python 3.13, `requirements.txt`, `packaging/windows/requirements-build.txt` (`pyinstaller==6.22.3`), Node.js 24, and optionally Inno Setup 7.1.1.
 - **Npcap (External Prerequisite):** Npcap is **not** bundled. Live packet capture requires [Npcap](https://npcap.com/) (WinPcap API-compatible mode) and typically Administrator privileges; offline replay, historical DB viewing, and `--doctor` work without Npcap.
 - **Storage & Uninstall Retention:** Frozen Windows builds store `netsentry.db` and optional metadata recordings under `%LOCALAPPDATA%\NetSentry` (overridable via `NETSENTRY_DATA_DIR` / `NETSENTRY_DB_PATH`). Uninstalling removes only `{app}` and Start Menu/Desktop shortcuts; user data in `%LOCALAPPDATA%\NetSentry` is retained.
 - **ML Bundle:** Disabled by default (`ml_enabled=False`) and omitted from binary and source distributions.

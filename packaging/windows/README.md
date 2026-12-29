@@ -6,11 +6,17 @@
 
 ## Build Prerequisites (Developer Machine)
 
-1. Python 3.13 virtual environment (`.venv`) with runtime dependencies installed:
-   ```powershell
-   py -3.13 -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   ```
+1. Python 3.13 virtual environment (`.venv`) with dependencies installed:
+   - Core Windows runtime only (without optional ML stack):
+     ```powershell
+     py -3.13 -m venv .venv
+     .\.venv\Scripts\python.exe -m pip install -r packaging\windows\requirements-runtime.txt
+     ```
+   - Or full development/ML/test environment (`requirements.txt`, which includes `scikit-learn`, `pandas`, `numpy`, `matplotlib`, `joblib`):
+     ```powershell
+     .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+     ```
+   Note: `NetSentry.spec` excludes `sklearn`, `scipy`, `pandas`, `matplotlib`, `joblib`, and `numpy` from the packaged Windows bundle. Core monitoring, rule-based detection, `--doctor`, `--serve`, `--replay`, and `--replay-jsonl` work without them; ML training/evaluation (`--ml-bundle`) requires the full development environment.
 2. Build-only PyInstaller dependency (kept separate from runtime `requirements.txt`):
    ```powershell
    .\.venv\Scripts\python.exe -m pip install -r packaging\windows\requirements-build.txt
@@ -29,6 +35,7 @@ By default, build and release artifacts are written outside the repository under
 
 ## End-User Runtime Prerequisites & Permissions
 
+- **Microsoft Visual C++ v14 x64 Redistributable (External Prerequisite):** App-local Microsoft runtime DLLs are excluded from the bundle. End users require the official Microsoft Visual C++ v14 x64 Redistributable (`https://aka.ms/vc14/vc_redist.x64.exe`, may require Administrator privileges to install); NetSentry itself installs per-user.
 - **Offline / Historical Mode:** No Python or Node installation required. Running `NetSentry.exe --serve --open-browser` starts Waitress on `127.0.0.1:5000` and stores writable data (`netsentry.db`, `recordings\`) under `%LOCALAPPDATA%\NetSentry` (override with `NETSENTRY_DATA_DIR` or `NETSENTRY_DB_PATH`). Uninstalling removes only `{app}` and shortcuts; `%LOCALAPPDATA%\NetSentry` is retained.
 - **Live Packet Capture:** Requires **Npcap** (installed separately with *WinPcap API-compatible mode* enabled) and typically **Windows Administrator** privileges for raw interface capture. Missing Npcap never blocks historical DB viewing, offline replay, or `--doctor`.
 - **Corresponding Source:** Windows binary releases are built from the tagged GitHub source commit (`GPL-2.0-only`).
