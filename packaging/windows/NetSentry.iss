@@ -16,7 +16,9 @@
   #endif
 #endif
 #define MyAppName "NetSentry"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppPublisher "Aditya Kumar Jaiswal"
 #define MyAppExeName "NetSentry.exe"
 
@@ -49,6 +51,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "PORTABLE_README.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\.agents\skills\unslop\LICENSE"; DestDir: "{app}\third_party\unslop"; Flags: ignoreversion
 Source: "..\..\.agents\skills\unslop\ATTRIBUTION.md"; DestDir: "{app}\third_party\unslop"; Flags: ignoreversion
 
@@ -85,11 +89,13 @@ begin
   if (Major <> 14) or ((Minor < 36) or ((Minor = 36) and (Bld < 32532))) then
     Exit;
 
-  SysDir := ExpandConstant('{sys}');
-  if not FileExists(AddBackslash(SysDir) + 'vcruntime140.dll') then Exit;
-  if not FileExists(AddBackslash(SysDir) + 'vcruntime140_1.dll') then Exit;
-
-  Result := True;
+  if IsWin64 and DirExists(ExpandConstant('{win}\Sysnative')) then
+    SysDir := ExpandConstant('{win}\Sysnative')
+  else
+    SysDir := ExpandConstant('{sys}');
+  if FileExists(AddBackslash(SysDir) + 'vcruntime140.dll') and
+     FileExists(AddBackslash(SysDir) + 'vcruntime140_1.dll') then
+    Result := True;
 end;
 
 function InitializeSetup(): Boolean;
