@@ -9,6 +9,17 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+function Get-Sha256Hash([string]$Path) {
+    $Stream = [System.IO.File]::OpenRead($Path)
+    $Sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        return [BitConverter]::ToString($Sha256.ComputeHash($Stream)).Replace("-", "").ToLowerInvariant()
+    } finally {
+        $Sha256.Dispose()
+        $Stream.Dispose()
+    }
+}
+
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $RepoRoot = (Resolve-Path (Join-Path $ScriptDir "..\..")).Path
 
@@ -63,7 +74,7 @@ $ZipPath = Join-Path $ReleaseDir "NetSentry-$Version-win64-portable.zip"
 if (Test-Path $ZipPath) { Remove-Item -Force $ZipPath }
 Compress-Archive -Path $StageDir -DestinationPath $ZipPath -CompressionLevel Optimal
 
-$ZipHash = (Get-FileHash -Path $ZipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+$ZipHash = Get-Sha256Hash $ZipPath
 $ZipSize = (Get-Item $ZipPath).Length
 "$ZipHash  $(Split-Path -Leaf $ZipPath)" | Set-Content -Path "$ZipPath.sha256" -Encoding ascii
 
@@ -114,7 +125,7 @@ if ($CompileInstaller) {
         }
 
         $InstallerCompiled = $true
-        $InstallerHash = (Get-FileHash -Path $InstallerPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $InstallerHash = Get-Sha256Hash $InstallerPath
         $InstallerSize = (Get-Item $InstallerPath).Length
         "$InstallerHash  $(Split-Path -Leaf $InstallerPath)" | Set-Content -Path "$InstallerPath.sha256" -Encoding ascii
         $InstallerInfo = [ordered]@{
