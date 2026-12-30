@@ -120,6 +120,8 @@ class TestOpenBrowserAndDiagnostics(unittest.TestCase):
         return proc
 
     def test_package_release_stages_and_zips_root_licenses_from_any_cwd(self) -> None:
+        import hashlib
+        import json
         import shutil
         import subprocess
         import zipfile
@@ -176,12 +178,18 @@ class TestOpenBrowserAndDiagnostics(unittest.TestCase):
 
             manifest_path = release_dir / "build-manifest.json"
             self.assertTrue(manifest_path.is_file())
-            manifest = __import__("json").loads(manifest_path.read_text(encoding="utf-8"))
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             self.assertFalse(manifest["installer_compiled"])
             self.assertIsNone(manifest["installer"])
             self.assertIsNotNone(manifest["source_commit"])
             self.assertTrue(str(manifest["build_date_utc"]).endswith("Z"))
             self.assertEqual(manifest["portable_zip"]["bytes"], zip_path.stat().st_size)
+            zip_hash = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+            self.assertEqual(manifest["portable_zip"]["sha256"], zip_hash)
+            self.assertEqual(
+                (release_dir / f"{zip_path.name}.sha256").read_text(encoding="ascii").strip(),
+                f"{zip_hash}  {zip_path.name}",
+            )
 
     def test_package_release_ignores_stale_installer_and_propagates_version(self) -> None:
         import hashlib
