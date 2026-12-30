@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -96,6 +97,28 @@ class TestOpenBrowserAndDiagnostics(unittest.TestCase):
         ):
             self.assertTrue((repo_root / rel).is_file(), f"Missing {rel}")
 
+    def _run_package_release(
+        self, pwsh: str, args: list[str], cwd: Path
+    ) -> subprocess.CompletedProcess[str]:
+        """Run package_release.ps1 and surface stdout/stderr on non-zero exit."""
+        proc = subprocess.run(
+            [pwsh, "-ExecutionPolicy", "Bypass", "-File", *args],
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            proc.returncode,
+            0,
+            f"PowerShell command failed.\n"
+            f"Command: {proc.args}\n"
+            f"Exit code: {proc.returncode}\n"
+            f"STDOUT:\n{proc.stdout}\n"
+            f"STDERR:\n{proc.stderr}",
+        )
+        return proc
+
     def test_package_release_stages_and_zips_root_licenses_from_any_cwd(self) -> None:
         import shutil
         import subprocess
@@ -114,22 +137,16 @@ class TestOpenBrowserAndDiagnostics(unittest.TestCase):
             (bundle_dir / "NetSentry.exe").write_bytes(b"stub")
             release_dir = tmp_path / "release"
 
-            proc = subprocess.run(
+            proc = self._run_package_release(
+                pwsh,
                 [
-                    pwsh,
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-File",
                     str(script),
                     "-BundleDir",
                     str(bundle_dir),
                     "-ReleaseDir",
                     str(release_dir),
                 ],
-                cwd=str(tmp_path),
-                capture_output=True,
-                text=True,
-                check=True,
+                tmp_path,
             )
             self.assertIn("PORTABLE_ZIP=", proc.stdout)
 
@@ -191,12 +208,13 @@ class TestOpenBrowserAndDiagnostics(unittest.TestCase):
             stale_sha = release_dir / "NetSentry-1.0.0-win64-setup.exe.sha256"
             stale_exe.write_bytes(b"stale-installer-bytes")
             stale_sha.write_text("stale-sha", encoding="utf-8")
-            subprocess.run(
+            self._run_package_release(
+                pwsh,
                 [
-                    pwsh, "-ExecutionPolicy", "Bypass", "-File", str(script),
+                    str(script),
                     "-BundleDir", str(bundle_dir), "-ReleaseDir", str(release_dir),
                 ],
-                cwd=str(tmp_path), capture_output=True, text=True, check=True,
+                tmp_path,
             )
             manifest_stale = json.loads((release_dir / "build-manifest.json").read_text(encoding="utf-8"))
             self.assertFalse(manifest_stale["installer_compiled"])
@@ -252,14 +270,15 @@ class TestOpenBrowserAndDiagnostics(unittest.TestCase):
                 f"exit /b 0\r\n",
                 encoding="utf-8",
             )
-            subprocess.run(
+            self._run_package_release(
+                pwsh,
                 [
-                    pwsh, "-ExecutionPolicy", "Bypass", "-File", str(script),
+                    str(script),
                     "-BundleDir", str(bundle_dir), "-ReleaseDir", str(release_dir),
                     "-Version", "1.0.1", "-CompileInstaller", "-IsccPath", str(ok_iscc),
                     "-PythonExe", sys.executable,
                 ],
-                cwd=str(tmp_path), capture_output=True, text=True, check=True,
+                tmp_path,
             )
             self.assertIn("/DMyAppVersion=1.0.1", args_log.read_text(encoding="utf-8"))
             manifest_ok = json.loads((release_dir / "build-manifest.json").read_text(encoding="utf-8"))
@@ -323,13 +342,13 @@ class TestOpenBrowserAndDiagnostics(unittest.TestCase):
             (bundle_dir / "NetSentry.exe").write_bytes(b"stub")
             release_dir = tmp_path / "release"
 
-            subprocess.run(
+            self._run_package_release(
+                pwsh,
                 [
-                    pwsh, "-ExecutionPolicy", "Bypass", "-File",
                     str(pkg_win / "package_release.ps1"),
                     "-BundleDir", str(bundle_dir), "-ReleaseDir", str(release_dir),
                 ],
-                cwd=str(tmp_path), capture_output=True, text=True, check=True,
+                tmp_path,
             )
             manifest = json.loads((release_dir / "build-manifest.json").read_text(encoding="utf-8"))
             self.assertIn("Python ", manifest["python_version"])
